@@ -95,7 +95,7 @@ import {
   sameOrInside,
   sameProject,
 } from "./repoFolders";
-import { forgetProjectServers, hostOf, hostRows, projectServers } from "./repoHosts";
+import { forgetProjectServers, hostOf, hostRows, projectServers, storedKind } from "./repoHosts";
 import { fromRow, ROW_COLUMNS, type Row, saveNewRepo } from "./repoRows";
 import { applyRepositoryMove, planRepositoryMove, type RepositoryMove } from "./repositoryMove";
 
@@ -403,6 +403,15 @@ export class RepoRegistry {
     this.taskBranches = branches;
   }
 
+  /** The origin of each project on the list and of each clone under way, read with no view built. */
+  origins(): string[] {
+    // i18n-exempt: a database statement, read by no person
+    const rows = prepared(this.db, "SELECT origin FROM repos WHERE origin IS NOT NULL").all() as {
+      origin: string;
+    }[];
+    return [...rows.map((row) => row.origin), ...this.accounts.cloningOrigins()];
+  }
+
   list(): RepoView[] {
     const rows = prepared(
       this.db,
@@ -437,7 +446,8 @@ export class RepoRegistry {
     let moved = 0;
     for (const row of rows) {
       const where = forgeOf(row.origin, known);
-      if (where.kind === "git" || where.kind === "none" || !where.host) continue;
+      if (where.kind === "git" || where.kind === "none" || where.kind === "azure" || !where.host)
+        continue;
       moved += stamp.run(where.kind, where.host, row.id).changes;
       forgetProjectServers(this.db);
       this.projection?.delete(row.id);
@@ -878,7 +888,7 @@ export class RepoRegistry {
             name,
             path,
             origin,
-            where.kind,
+            storedKind(where.kind),
             where.host,
             changes.delivery ?? repo.delivery,
             (changes.autonomy ?? repo.autonomy) ? 1 : 0,
