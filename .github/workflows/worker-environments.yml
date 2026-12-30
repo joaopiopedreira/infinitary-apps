@@ -10,39 +10,8 @@ name: worker-environments
 # A pushed task branch runs it through ci.yml, which calls it when the
 # branch's own files are on the list below (scripts/own-files-checks.ts).
 on:
-  workflow_call:
-    inputs:
-      trigger:
-        description: What started the caller's run, which every job name here leads with (scripts/ci-job-names.mjs)
-        type: string
-        required: true
-  pull_request:
-    paths:
-      - "worker-environments/**"
-      - "src/core/environments/**"
-      - "src/core/axi/crewCommandTool.ts"
-      - "src/core/browser/pageStarts.ts"
-      - "src/core/claude/claudeCrewShell.ts"
-      - "src/core/claude/claudeInsideCalls.ts"
-      - "src/core/claude/claudeInsideTools.ts"
-      - "src/core/claude/claudeSessionOptions.ts"
-      - "src/core/hostEnv.ts"
-      - "src/core/jobs/jobManager.ts"
-      - "src/core/pi/insideTools.ts"
-      - "src/core/pi/windowsBash.ts"
-      - "src/core/secrets/insideRecipient.ts"
-      - "src/core/tasks/leftoverPrograms.ts"
-      - "src/core/workspace/cloneCommands.ts"
-      - "src/core/workspace/cloneSettings.ts"
-      - "src/core/workspace/insideCopy.ts"
-      - "src/core/workspace/stashes.ts"
-      - "src/core/workspace/taskClone.ts"
-      - "src/core/workspace/taskCloneFile.ts"
-      - "resources/axi-bin/infinitary-crew-shell"
-      - "package.json"
-      - "tests/containers/**"
-      - "playwright.containers.config.ts"
-      - ".github/workflows/worker-environments.yml"
+  push:
+    branches: ["tmp/check-hyperv-lease-timing"]
 
 permissions:
   contents: read
@@ -54,6 +23,7 @@ concurrency:
 jobs:
   # Its name leads with what started it (scripts/ci-job-names.mjs).
   kit:
+    if: false
     name: ${{ format('{0} · Worker environment kit on {1} (Linux)', inputs.trigger || 'Pull request', matrix.runtime) }}
     strategy:
       fail-fast: false
@@ -139,6 +109,7 @@ jobs:
 
   # A crewmate's work in a container of a real runtime, in the running app.
   journey:
+    if: false
     name: ${{ format('{0} · A crewmate in a container on {1} (Linux)', inputs.trigger || 'Pull request', matrix.runtime) }}
     strategy:
       fail-fast: false
@@ -205,11 +176,12 @@ jobs:
   # through the app's code. The project's own Windows machines have neither WSL
   # nor nested virtualization, and GitHub's hosted ones have both.
   windows:
-    name: ${{ format('{0} · Worker environment kit and a task on {1} (Windows Server 2025)', inputs.trigger || 'Pull request', matrix.runtime) }}
+    name: ${{ format('{0} · Worker environment kit and a task on {1} (Windows Server 2025; round {2})', inputs.trigger || 'Pull request', matrix.runtime, matrix.round) }}
     strategy:
       fail-fast: false
       matrix:
-        runtime: [wsl, hyperv]
+        runtime: [hyperv]
+        round: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     runs-on: windows-2025
     timeout-minutes: 40
     defaults:
@@ -240,7 +212,6 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
-          cache: pnpm
       - if: ${{ matrix.runtime == 'wsl' }}
         name: Update WSL
         run: |
@@ -267,35 +238,42 @@ jobs:
       # The kit leaves there what every Linux starts from, which the task's test takes up.
       - run: '"WORKENV_DRIVER_STATE=$env:RUNNER_TEMP\state" >> $env:GITHUB_ENV'
       - name: Run the kit
-        run: node worker-environments/kit/run.ts --report "$env:RUNNER_TEMP/report.json" -- node "$pwd/worker-environments/drivers/windows/main.ts" --runtime $env:RUNTIME
-        env:
-          RUNTIME: ${{ matrix.runtime }}
-      - if: ${{ !cancelled() }}
-        uses: ./.github/actions/electron-download
-      # No native part is built: the test reaches none.
-      - if: ${{ !cancelled() }}
-        name: Install what the task's test needs
         run: |
-          pnpm install --frozen-lockfile --ignore-scripts
-          node scripts/generate-messages.ts
-      # A test run is closed to the network.
-      - if: ${{ !cancelled() }}
-        name: Download the task's image
-        run: >-
-          node --input-type=module -e "import { Images } from './worker-environments/drivers/windows/registry.ts';
-          await new Images(process.argv[1]).get('docker.io/library/node:24-bookworm', 'amd64')"
-          "$env:WORKENV_DRIVER_STATE\$env:RUNTIME\images"
+          $load = 1..$env:BURNERS | ForEach-Object { Start-Process node -PassThru -NoNewWindow -ArgumentList 'worker-environments/kit/burn.mjs' }
+          node worker-environments/kit/run.ts --report "$env:RUNNER_TEMP/report.json" -- node "$pwd/worker-environments/drivers/windows/main.ts" --runtime $env:RUNTIME
+          $code = $LASTEXITCODE; $load | Stop-Process -Force; exit $code
         env:
           RUNTIME: ${{ matrix.runtime }}
-      - if: ${{ !cancelled() }}
-        name: Work on a task in its own Linux
-        run: pnpm exec vitest run --project integration src/core/environments/windowsLinux.integration.test.ts
-        env:
-          INFINITARY_WINDOWS_RUNTIME: ${{ matrix.runtime }}
-      - if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+          BURNERS: ${{ matrix.round <= 5 && 4 || 1 }}
+
+  proof:
+    name: Pull request · ${{ matrix.case }} (Linux)
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [old-check-slow-answers, new-check-slow-answers, new-check-lease-never-ends, new-check-renewal-lost]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          name: worker-environments-${{ matrix.runtime }}
-          path: ${{ runner.temp }}/report.json
-          if-no-files-found: ignore
-          retention-days: 7
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - shell: bash
+        env:
+          CASE: ${{ matrix.case }}
+        run: |
+          kit=kit; [[ $CASE != old-* ]] || kit=kit-old
+          sed -i 's/const left = \[...APART\];/const left = APART.filter(({ id }) => id === "lease");/' worker-environments/$kit/run.ts
+          driver=worker-environments/drivers/container/driver.ts
+          case $CASE in
+            *slow-answers)
+              sed -i 's|"environment/get": ({ id }) => this.get(id),|"environment/get": async ({ id }) => { const now = await this.get(id); await new Promise((r) => setTimeout(r, 26_000)); return now; },|; s|"environment/list": async ({ owner }) => ({ environments: await this.list(owner) }),|"environment/list": async ({ owner }) => { const now = await this.list(owner); await new Promise((r) => setTimeout(r, 26_000)); return { environments: now }; },|' $driver ;;
+            *never-ends) sed -i "s|^trap 'end=.*USR1|trap 'end=\$((\$(date +%s) + 1000))' USR1|" $driver ;;
+            *renewal-lost) sed -i 's|    await this.#leaseAnew(id, found.handle, facts.leaseSeconds);\n    return this.get(id);|X|' $driver
+              perl -0pi -e 's/(has no lease"\);\n)    await this\.#leaseAnew\(id, found\.handle, facts\.leaseSeconds\);/$1/' $driver ;;
+          esac
+          git diff --stat; git diff $driver
+          node worker-environments/$kit/run.ts --report "$RUNNER_TEMP/report.json" -- node "$PWD/worker-environments/drivers/container/main.ts" --runtime docker
