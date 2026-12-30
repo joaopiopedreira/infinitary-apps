@@ -99,6 +99,22 @@ describe("a note on what a card's own script drew", () => {
       });
   });
 
+  it("does not name a part by the caption of a picture inside it", () => {
+    const captioned = (alt: string, caption: string) =>
+      `<td><figure><img alt="${alt}" src="a.png"><figcaption>${caption}</figcaption></figure></td>`;
+    const body = `<h3>Two evenings</h3><table><tbody><tr>${captioned("The quay", "At seven")}${captioned("The pier", "At nine")}</tr></tbody></table><script>draw()</script>`;
+    const mark = noteIn(body, "At seven", {
+      kind: "picture",
+      excerpt: "The pier",
+      place: { width: 240, height: 60, picture: 2, box: { x: 4, y: 4, width: 20, height: 20 } },
+      drawn: { part: "At nine" },
+    });
+    expect(withNoteWhere({ body }, [mark])[0]?.where).toEqual({
+      found: true,
+      heading: "Two evenings",
+    });
+  });
+
   it("names a part the saved card holds empty by what the script filled it with", () => {
     const body = `<h3>Today</h3><p id="now" aria-label="The clock"></p><script>now.textContent = "Nine";</script>`;
     const note = (excerpt: string) =>

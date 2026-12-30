@@ -57,9 +57,10 @@ draw();
 </script>`;
 
 /**
- * A preview whose script stacks what it draws: a heading alone over the icons, one that shares its box with a size,
- * then banners nearer the caption over them than that caption's own banner is, which has no name or only its
- * caption's, two banners as near as each other to the caption they share, and two that follow their captions.
+ * A preview whose script stacks what it draws: a heading alone over the icons, one in a box with bare words, one that
+ * shares its box with a size, then banners nearer the caption over them than that caption's own banner is, which has
+ * no name or only its caption's, two banners as near as each other to the caption they share, and two that follow
+ * their captions. A group, a figure and a drawing with no name each hold one that has a name of its own.
  */
 export const LAYOUTS_NAME = "Playable preview of the banners";
 const banner = (name: string, at: string, caption: string, apart: number) =>
@@ -68,12 +69,15 @@ export const LAYOUTS_BODY = `<h3>${PREVIEW_HEADING}</h3>
 <figure aria-label="${LAYOUTS_NAME}"><div data-out="banners"></div></figure>
 <script>
 document.querySelector('[data-out="banners"]').innerHTML = '<h4>Icons</h4><p>Two sizes, <b data-at="icons">one per theme</b></p>'
+  + '<div data-at="bare"><h4>Evenings</h4>Seven till late</div>'
   + '<div><h4>Banner</h4><span>240 × 60</span></div><p>Shown on <b data-at="sized">every phone</b></p>'
   + '<div style="margin-top:40px">${banner("", "unnamed", PREVIEW_CAPTION, 12)}${banner("The harbour in snow", "winter", "Winter", 12)}${banner("Proposed", "repeated", "Proposed", 30)}${banner("The harbour at dawn", "spring", "Spring", 12)}</div>'
   + '<div style="margin-top:40px"><div style="display:flex"><img alt="" src="${DAWN}"><img data-at="first" alt="The harbour in fog" src="${NIGHT}"></div><p data-at="shared">Two old banners, shown before the harbour was painted again</p></div>'
   + '<div style="margin-top:40px"><p style="margin:0 0 4px">Morning</p><img alt="The harbour at breakfast" src="${DAWN}" style="display:block"><p data-at="over" style="margin:12px 0 4px">Evening</p><img alt="The harbour at supper" src="${NIGHT}" style="display:block"></div>'
   + '<div style="margin-top:40px"><button type="button" aria-label="Shuffle the banners"><span data-at="shuffle">Shuffle</span></button> <span data-at="beside">Tries another order</span></div>'
-  + '<p style="margin-top:40px">When does it show?</p><div role="group"><span>After dark</span> <b data-at="grouped">in every city</b></div>'
+  + '<p style="margin-top:40px">Shown to everyone.</p><div>When does it show?<div role="group"><p>After dark <b data-at="grouped">in every city</b></p><fieldset><legend>Which nights?</legend><label><input type="radio"> Fridays</label></fieldset></div></div>'
+  + '<figure><figure><img alt="The harbour at seven" src="${DAWN}"><figcaption>At seven</figcaption></figure><figure><img alt="The harbour at nine" src="${NIGHT}"><figcaption data-at="paired">At nine</figcaption></figure></figure>'
+  + '<div style="margin-top:40px"><svg width="240" height="60"><rect width="40" height="60"><title>Monday</title></rect></svg><p data-at="charted">Visits by day</p></div>'
   + '<fieldset style="margin-top:40px"><legend>Which banner leads?</legend><label><input type="radio"> Night</label> <label><input type="radio" checked> Dawn</label><p style="margin-top:40px">Dawn sells more <b data-at="asked">in winter</b></p></fieldset>';
 </script>`;
 

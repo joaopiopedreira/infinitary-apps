@@ -1036,6 +1036,11 @@ Words in a choice's label can be selected and annotated like any other words, an
 Words in a link, a task key the body links among them, a button or a section's summary are annotated the same way, as a text note on the part around them, while a press on them keeps its own action; only words inside a field the person types in offer no Annotate.
 Any other selected words open a note too (`cardNoteParts` in `src/shared/cardParts.ts`).
 Words outside every part, such as a boxed row's or a fold's title, take it on their nearest block.
+Words that are only the app's own,
+such as the Recommended line under a select,
+take it on the card's own words in the part around them,
+since the saved body holds none of the app's (`APP_WORDS`,
+`src/shared/plugins/frameAnnotationScript.ts`).
 Words that no single block or part holds take it on the whole body.
 Those blocks hold selected words only: Point at, ⇧V and the revision bars know the parts alone.
 A note runs from the selection's first word to its last, whatever empty edge the selection itself has.
@@ -1093,7 +1098,8 @@ The page's own script could write any of those words, so each is bounded again, 
 A wrong place is worse than none, since nobody asks about it,
 so the frame names only what is surely the pick's own:
 a caption whose picture has no name, or its caption's words as its name, is not told as beside the next picture,
-and a heading that shares its box with other words hides every earlier heading of its level.
+a heading that shares its box with other words hides every earlier heading of its level,
+and a part, a group and a drawing go by their own caption, legend and title, never by those of one inside them.
 A whole preview is found in the saved body by its first words, as many as a note quotes, however much its script drew after them,
 so its name in the body and the settings the frame sent are named beside its saved place.
 A window or phone app from before this sends none,

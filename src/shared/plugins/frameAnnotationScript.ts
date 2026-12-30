@@ -114,12 +114,13 @@ export const FRAME_ANNOTATION_SCRIPT = `
     if (el.tagName !== 'TR') return annotationTexts(el).map(function(node) { return node.data; }).join('');
     return Array.from(el.cells, function(cell) { return annotationWords(cell).replace(/\\s+/g, ' ').trim(); }).filter(Boolean).join(' \\u00b7 ');
   }
-  // keys: picked by keys in visual mode, so the host gives focus back to the words after Queue.
-  function pickAnnotation(el, span, focusComment, keys) {
+  // keys: picked by keys in visual mode, so the host gives focus back to the words after Queue. shown: where the
+  // selection is, when the note takes other words than those selected.
+  function pickAnnotation(el, span, focusComment, keys, shown) {
     if (!el) return;
     var range = span ? annotationRange(el, span) : null;
     if (span && !range) return;
-    var rect = (range || el).getBoundingClientRect();
+    var rect = (shown || range || el).getBoundingClientRect();
     var pieces = range ? annotationPieces(range) : [];
     var text = range ? pieces.map(function(piece) { return piece.node.data.slice(piece.from, piece.to); }).join('') : annotationWords(el) || el.getAttribute('alt') || el.getAttribute('aria-label') || 'Picture';
     var note = { start: annotationStart(el), kind: span ? 'text' : ({P:'paragraph',PRE:'code',BLOCKQUOTE:'quote',LI:'list item',DT:'list item',DD:'list item',TR:'table row',FIGURE:'figure',IMG:'picture',PICTURE:'picture',SVG:'drawing',CANVAS:'drawing',FIELDSET:'question',LABEL:'question',H1:'heading',H2:'heading',H3:'heading',H4:'heading',H5:'heading',H6:'heading'})[el.tagName] || 'question', excerpt: text.slice(0,240) };
@@ -161,22 +162,34 @@ export const FRAME_ANNOTATION_SCRIPT = `
     if (!el) return;
     event.preventDefault(); event.stopImmediatePropagation(); pickAnnotation(el);
   }, true);
+  // The words of a range a note can take: blank ones and those in a field the person types in are none.
+  function annotationPicked(range) {
+    return annotationPieces(range).filter(function(piece) { return piece.node.data.slice(piece.from, piece.to).trim() && annotationWordsPart(piece.node); });
+  }
   function selectedAnnotation(focusComment, keys) {
     if (!annotation.enabled) return false;
     var selection = window.getSelection();
     if (!selection || selection.isCollapsed || !selection.rangeCount) return false;
     // The note runs from the first word to the last: three presses on a paragraph end the selection in the next
     // block without taking a word of it, and Select all starts and ends on the body rather than in its words.
-    var pieces = annotationPieces(selection.getRangeAt(0)).filter(function(piece) { return piece.node.data.slice(piece.from, piece.to).trim() && annotationWordsPart(piece.node); });
-    if (!pieces.length) return false;
-    var first = pieces[0], end = pieces[pieces.length - 1];
-    var el = annotationWordsPart(first.node), last = annotationWordsPart(end.node);
-    // An end inside the other's block is counted in that block, since the host reads a start's block to its foot.
-    if (el.contains(last)) last = el; else if (last.contains(el)) el = last;
-    var span = {start:annotationOffset(el, first.node, first.from),end:annotationOffset(last, end.node, end.to)};
-    if (last !== el) span.endPart = annotationStart(last);
+    var range = selection.getRangeAt(0), pieces = annotationPicked(range), around = null, el, span;
+    if (!pieces.length && selection.toString().trim()) {
+      // Only words the app added are selected, and neither side counts those: the note takes the card's own around them.
+      var added = Array.from(document.querySelectorAll('${APP_WORDS}')).find(function(node) { return range.intersectsNode(node); });
+      around = el = added ? annotationWordsPart(added) : null;
+      if (around) { var own = document.createRange(); own.selectNodeContents(around); pieces = annotationPicked(own); }
+    }
+    if (pieces.length) {
+      var first = pieces[0], end = pieces[pieces.length - 1], last = annotationWordsPart(end.node);
+      el = annotationWordsPart(first.node);
+      // An end inside the other's block is counted in that block, since the host reads a start's block to its foot.
+      if (el.contains(last)) last = el; else if (last.contains(el)) el = last;
+      span = {start:annotationOffset(el, first.node, first.from),end:annotationOffset(last, end.node, end.to)};
+      if (last !== el) span.endPart = annotationStart(last);
+    }
+    if (!el) return false;
     annotation.offered = focusComment !== true;
-    pickAnnotation(el, span, focusComment === true, keys);
+    pickAnnotation(el, span, focusComment === true, keys, around && range);
     return true;
   }
   document.addEventListener('pointerup', function() { selectedAnnotation(); });

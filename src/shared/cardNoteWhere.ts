@@ -178,11 +178,11 @@ function present<K extends string>(phrases: Record<K, string | undefined>): { [P
   };
 }
 
-/** The name a part of the saved body carries: its own label, else its caption. */
+/** The name a part of the saved body carries: its own label, else its own caption, never one of a figure inside it. */
 function partName(part: Node): string | undefined {
   const label = bounded(part.attribs?.["aria-label"] ?? "");
   if (label) return label;
-  const caption = elements(part).find((el) => tag(el) === "figcaption");
+  const caption = (part.children ?? []).find((child) => tag(child) === "figcaption");
   return caption ? bounded(textOf(caption)) : undefined;
 }
 

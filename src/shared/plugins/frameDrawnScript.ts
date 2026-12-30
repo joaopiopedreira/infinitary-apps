@@ -46,11 +46,13 @@ export const FRAME_DRAWN_SCRIPT = `
     return (from > 0 ? '\\u2026' : '') + words.slice(from, from + max - 2).trim() + (from + max - 2 < words.length ? '\\u2026' : '');
   }
   function drawnLabel(el) { return el.labels && el.labels[0] ? drawnWords(el.labels[0]).words : ''; }
+  // :scope >: a drawing, a group and a part go by their own title, legend and caption, since one further in names only
+  // what holds it.
   function drawnName(el) {
     var named = drawnClean(el.getAttribute('aria-label'));
     if (named) return named;
     if (el.tagName === 'IMG') return drawnClean(el.getAttribute('alt'));
-    if (el.namespaceURI !== document.body.namespaceURI) { var title = el.querySelector('title'); return title ? drawnClean(title.textContent) : ''; }
+    if (el.namespaceURI !== document.body.namespaceURI) { var title = el.querySelector(':scope > title'); return title ? drawnClean(title.textContent) : ''; }
     return drawnLabel(el) || (/^(CANVAS|SELECT|TEXTAREA)$/.test(el.tagName) ? '' : drawnWords(el).words) || drawnClean(el.getAttribute('title'));
   }
   function drawnGap(a, b) {
@@ -80,7 +82,7 @@ export const FRAME_DRAWN_SCRIPT = `
   // The last heading over the pick that stands alone. One passed over, in a box with other words, may be the pick's own
   // or a neighbour's, so past it only a higher heading is sure to be over both.
   function drawnHeading(from) {
-    var own = from.closest(DRAWN_HEADING), level = own ? Number(own.tagName[1]) : 7;
+    var own = (from.nodeType === 3 ? from.parentElement : from).closest(DRAWN_HEADING), level = own ? Number(own.tagName[1]) : 7;
     for (var el = own || from; el && el !== document.body; el = el.parentElement)
       for (var before = el.previousElementSibling; before; before = before.previousElementSibling) {
         var over = [before].concat(Array.from(before.querySelectorAll(DRAWN_HEADING))).filter(function(heading) {
@@ -91,19 +93,21 @@ export const FRAME_DRAWN_SCRIPT = `
       }
     return '';
   }
-  // A group's own name: its legend or label, else the words just before it, where they are no longer than a phrase.
+  // A group's own name: its legend or label, else the words just before it, bare ones too, where they are no longer
+  // than a phrase. A mark between two controls, such as a bar, is no word.
   function drawnGroup(control) {
     var group = control.closest(DRAWN_GROUP + ',[role=tablist]');
     if (group) {
-      var legend = group.querySelector('legend'), named = legend ? drawnWords(legend).words : drawnClean(group.getAttribute('aria-label'));
+      var legend = group.querySelector(':scope > legend'), named = legend ? drawnWords(legend).words : drawnClean(group.getAttribute('aria-label'));
       if (named) return named;
     }
     for (var el = control, up = 0; el && el !== document.body && up < 3; el = el.parentElement, up++)
-      for (var before = el.previousElementSibling; before; before = before.previousElementSibling) {
-        if (before.matches(DRAWN_CONTROL)) continue;
-        if (before.querySelector(DRAWN_CONTROL)) return '';
-        var words = drawnWords(before).words;
-        if (words) return words.length <= ${NOTE_WHERE_PHRASE_MAX} ? words : '';
+      for (var before = el.previousSibling; before; before = before.previousSibling) {
+        var element = before.nodeType === 1;
+        if (element && before.matches(DRAWN_CONTROL)) continue;
+        if (element && before.querySelector(DRAWN_CONTROL)) return '';
+        var words = element ? drawnWords(before).words : before.nodeType === 3 ? drawnClean(before.data) : '';
+        if (/\\p{L}/u.test(words)) return words.length <= ${NOTE_WHERE_PHRASE_MAX} ? words : '';
       }
     return '';
   }
@@ -133,7 +137,7 @@ export const FRAME_DRAWN_SCRIPT = `
   function drawnPart(from) {
     for (var el = from; el && el !== document.body; el = el.parentElement) {
       if (el.matches(DRAWN_CONTROL + ',' + DRAWN_GROUP + ',img,canvas')) continue;
-      var caption = el.tagName === 'FIGURE' ? el.querySelector('figcaption') : null;
+      var caption = el.tagName === 'FIGURE' ? el.querySelector(':scope > figcaption') : null;
       var name = drawnClean(el.getAttribute('aria-label')) || (caption && !caption.contains(from) ? drawnWords(caption).words : '');
       if (name) return name;
     }
@@ -158,7 +162,7 @@ export const FRAME_DRAWN_SCRIPT = `
       if (group) around.question = drawnCut(drawnGroup(group));
       around.line = line;
     }
-    around.heading = drawnCut(drawnHeading(el));
+    around.heading = drawnCut(drawnHeading(from));
     around.part = drawnCut(drawnPart(words || el === part ? el : el.parentElement));
     around.settings = drawnSettings(el, part);
     Object.keys(around).forEach(function(key) { if (!around[key].length) delete around[key]; });

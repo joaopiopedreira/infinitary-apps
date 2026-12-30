@@ -32,6 +32,7 @@ type Heard = {
   type: string;
   document?: string;
   target?: Target;
+  box?: { top: number };
   index?: number;
   pictures?: { alt: string; part?: number; of?: number; drawn?: NoteDrawn }[];
 };
@@ -89,15 +90,29 @@ function lineOf(body: string, target: Target): string {
   );
 }
 
-/** Selects all of `selector`'s words, as a drag over them does, and answers the author's line. */
-async function selected(body: string, heard: Heard[], selector: string): Promise<string> {
+/** Selects all of `selector`'s words, or only the bare ones it ends in, as a drag over them does, and answers the author's line. */
+async function selected(
+  body: string,
+  heard: Heard[],
+  selector: string,
+  bare = false,
+): Promise<string> {
   heard.length = 0;
-  await inFrame((target: string) => {
-    const element = document.querySelector(target);
-    if (!element) throw new Error(`nothing is drawn at ${target}`);
-    getSelection()?.selectAllChildren(element);
-    element.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
-  }, selector);
+  await inFrame(
+    ([target, last]) => {
+      const element = document.querySelector(target);
+      if (!element) throw new Error(`nothing is drawn at ${target}`);
+      const words = last ? element.lastChild : element;
+      getSelection()?.setBaseAndExtent(
+        words as Node,
+        0,
+        words as Node,
+        last ? (words?.textContent?.length ?? 0) : element.childNodes.length,
+      );
+      element.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+    },
+    [selector, bare] as const,
+  );
   return picked(body, heard);
 }
 
@@ -139,6 +154,18 @@ test("words a preview drew are placed by what is truly theirs, and by nothing wh
   expect(await line("[data-at=over]")).toBe(
     `- text "Evening", as the card's own script drew it, in "Morning Evening", beside the picture "The harbour at supper", under heading "${PREVIEW_HEADING}", ${WITHIN}`,
   );
+  // The figure around both banners has no caption of its own, and the first caption in it is the other banner's.
+  expect(await line("[data-at=paired]")).toBe(
+    `- text "At nine", as the card's own script drew it, beside the picture "The harbour at nine", under heading "${PREVIEW_HEADING}", ${WITHIN}`,
+  );
+  // The drawing has no title of its own; the one in it is a bar's.
+  expect(await line("[data-at=charted]")).toBe(
+    `- text "Visits by day", as the card's own script drew it, under heading "${PREVIEW_HEADING}", ${WITHIN}`,
+  );
+  // The heading sits beside the words themselves, in no box of their own.
+  expect(await selected(LAYOUTS_BODY, heard, "[data-at=bare]", true)).toBe(
+    `- text "Seven till late", as the card's own script drew it, in "Evenings Seven till late", under heading "Evenings", ${WITHIN}`,
+  );
   // Its heading shares a box with the size, and the heading before that one is over the icons.
   expect(await line("[data-at=sized]")).toBe(
     `- text "every phone", as the card's own script drew it, in "Shown on every phone", under heading "${PREVIEW_HEADING}", ${WITHIN}`,
@@ -160,9 +187,19 @@ test("words on a control, beside one and in a question a preview drew say so", a
   expect(await line("[data-at=asked]")).toBe(
     `- text "in winter", as the card's own script drew it, in "Dawn sells more in winter", under question "Which banner leads?", under heading "${PREVIEW_HEADING}", ${WITHIN}`,
   );
-  // A group with no name of its own is asked by the words before it, never by its first words.
+  // A group with no name of its own is asked by the words before it, never by its first words or a group's in it.
   expect(await line("[data-at=grouped]")).toBe(
     `- text "in every city", as the card's own script drew it, in "After dark in every city", under question "When does it show?", under heading "${PREVIEW_HEADING}", ${WITHIN}`,
+  );
+});
+
+test("a control is named by the bare words before it, never by a mark between two or an earlier line", async () => {
+  const body = `<h3>${PREVIEW_HEADING}</h3><figure aria-label="${LAYOUTS_NAME}"><div id="out"></div></figure><script>
+document.getElementById("out").innerHTML = '<p>In the store now.</p><div>Device <button type="button">Tablet</button> | <button type="button" aria-pressed="true">Phone</button></div><p style="margin-top:40px">Fits <b id="fits">every width</b></p>';
+</script>`;
+  const heard = await mounted(body);
+  expect(await selected(body, heard, "#fits")).toBe(
+    `- text "every width", as the card's own script drew it, in "Fits every width", under heading "${PREVIEW_HEADING}", in the part "${LAYOUTS_NAME}", with "Device: Phone" chosen, the captain wrote: "keep this"`,
   );
 });
 
@@ -219,6 +256,26 @@ test("words after a select are found, the app's own lines under it left out", as
   const line = await picked(body, heard);
   expect(line).not.toContain("place not found");
   expect(line).not.toContain("As built");
+});
+
+test("only the app's own line under a select, selected, takes the note on the question it is under", async () => {
+  const asked = (named: string) =>
+    `<h3>Before the release</h3><fieldset${named}<select name="day"><option value="thu">Thursday</option><option value="fri" data-inf-recommended>Friday</option></select></fieldset><p>It can wait.</p>`;
+  const named = asked("><legend>Which day?</legend>");
+  let heard = await mounted(named);
+  expect(await selected(named, heard, "[data-inf-recommendation]")).toBe(
+    `- text "Which day?", under question "Which day?", the captain wrote: "keep this"`,
+  );
+  // Copy and Annotate are offered at the line selected, not at the question's words.
+  expect(heard.find(({ type }) => type === "annotate")?.box?.top).toBe(
+    await inFrame(() => getSelection()?.getRangeAt(0).getBoundingClientRect().top, null),
+  );
+  // A question with no words of its own to select is noted whole.
+  const wordless = asked(' aria-label="Which day?">');
+  heard = await mounted(wordless);
+  expect(await selected(wordless, heard, "[data-inf-recommendation]")).toBe(
+    `- question "ThursdayFriday", body line 1, under question "Which day?", the captain wrote: "keep this"`,
+  );
 });
 
 test("a whole part is quoted by the words it shows, never its own style's code", async () => {
