@@ -78,6 +78,7 @@ function windowWith(
     sendingMessages: 0,
     pendingCardActions: {},
     presses: [],
+    waitingPress: null,
     openTaskIds: new Set(["task-1"]),
     thisMac,
     ...start,
