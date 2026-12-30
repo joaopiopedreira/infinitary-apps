@@ -54,11 +54,27 @@ class PlayListingCapture : TalkJourney() {
         launchFresh()
         front.await()
         assertEquals(argument("catalogLanguage"), instrumentation.targetContext.getString(R.string.catalog_language))
-        if (shape == "phone") photo("close")
-        // On a wide display the taskbar can lie over the paste sheet's Continue.
+                // On a wide display the taskbar can lie over the paste sheet's Continue.
         taskbarAway()
         join()
         front.await()
+        if (shape == "phone" || shape == "tablet") {
+            val names = if (shape == "phone") listOf("hero", "crew", "deck", "rigor") else listOf("01-hero", "02-deck", "03-rigor", "04-automation")
+            rigor()
+            photo(names[0])
+            CardNodes.waitUntil(8_000) { false }
+            photo(names[1])
+            cardScroller()?.scroll(Direction.UP, 0.3f)
+            CardNodes.awaitSettled()
+            cardScroller()?.scroll(Direction.DOWN, 0.3f)
+            photo(names[2])
+            device.pressHome()
+            waitForStop()
+            bringBack()
+            photo(names[3])
+            if (shape == "phone") for (name in listOf("vendor", "automation", "panels", "close")) photo(name)
+            return
+        }
         when (shape) {
             "phone" -> {
                 hero()
