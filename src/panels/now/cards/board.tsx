@@ -287,12 +287,8 @@ type PendingMove = BoardAsk & {
   busy: boolean;
 };
 
-/** The live line: the last move's effect or refusal, announced once; `refused` keeps whose move was refused, and why. */
-type LiveLine = {
-  text: string;
-  tone: "said" | "refused";
-  refused?: { taskId: string; why: string };
-};
+/** The live line: the last move's effect or refusal, announced once; `refused` names the task a refusal is about. */
+type LiveLine = { text: string; tone: "said" | "refused"; refused?: string };
 
 /** What Find's words found earlier: the answer once it came, or that none came. */
 type Found = { query: string; tasks: PanelFoundTask[] | null; failed: boolean };
@@ -620,17 +616,16 @@ export default function TaskBoardCard({
   };
 
   const say = (text: string, tone: LiveLine["tone"] = "said") => setLive({ text, tone });
-  const sayRefused = (taskId: string, why: string) =>
-    setLive({ text: why, tone: "refused", refused: { taskId, why } });
+  const sayRefused = (taskId: string, text: string) =>
+    setLive({ text, tone: "refused", refused: taskId });
   /**
    * A refusal can come just before the reading that shows why, such as a task another window
-   * started: where the tile then went follows the reason, and does not take its place. The tile
-   * can move twice, back to where it was and then on, so the reason stays for every such move.
+   * started: where the tile then went follows the reason, and does not take its place.
    */
   const sayMoved = (taskId: string, text: string) =>
     setLive((last) =>
-      last.refused?.taskId === taskId
-        ? { ...last, text: `${last.refused.why} ${text}` }
+      last.refused === taskId
+        ? { text: `${last.text} ${text}`, tone: "refused" }
         : { text, tone: "said" },
     );
   /**
