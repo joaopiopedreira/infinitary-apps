@@ -446,8 +446,7 @@ export class RepoRegistry {
     let moved = 0;
     for (const row of rows) {
       const where = forgeOf(row.origin, known);
-      if (where.kind === "git" || where.kind === "none" || where.kind === "azure" || !where.host)
-        continue;
+      if (storedKind(where.kind) === "git" || where.kind === "none" || !where.host) continue;
       moved += stamp.run(where.kind, where.host, row.id).changes;
       forgetProjectServers(this.db);
       this.projection?.delete(row.id);
