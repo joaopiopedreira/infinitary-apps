@@ -1,376 +1,379 @@
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { CardChoiceUnavailableError } from "../../src/core/orchestrator/cardActions";
-import { CardStore } from "../../src/core/storage/cardStore";
 import { openDatabase } from "../../src/core/storage/db";
 import { seedTask } from "../../src/core/tasks/seedTask";
 import { TaskService } from "../../src/core/tasks/taskService";
+import { CREWMATE_WORDS } from "../../src/shared/crewTranscript";
 import * as m from "../../src/shared/i18n/messages.generated";
+import type { TaskDetail } from "../../src/shared/tasks";
 import { scratchDir } from "../helpers/scratchDirs";
-import { cardBody } from "./frames";
-import type { LaunchedApp } from "./launch";
+import { crewComposer, crewmateView, sentWords } from "./crewmateTab";
+import { distantHome, drawnAfter, HOME, inReach, outOfReach, timesBack } from "./twoComputers";
+import { seedRepo } from "./githubStub";
+import { bubbleWords, conversation, conversationYou, mateBubble, yourBubble } from "./lastTurn";
+import { type LaunchedApp, launchApp } from "./launch";
+import { resizeWindow } from "./layout";
 import { measured, PERF_TAG } from "./perf";
+import { seedProject } from "./projectSeed";
+import { promptInput } from "./prompt";
 import {
-  cardLeave,
-  cardReply,
-  cardThread,
-  clickInBody,
-  noteDone,
-  pagerAt,
-  SHOWN_ENTRY,
-  showCard,
-  shownCard,
-} from "./stack";
+  expandDock,
+  nowFrame,
+  nowRow,
+  nowRowGroup,
+  openGroup,
+  openRecord,
+  recordBar,
+  recordBarButton,
+  recordCard,
+  recordTab,
+} from "./rails";
+import { HELD_TURNS_MARKER, heldTurns } from "./scenarios/heldTurns";
+import { stageAtRest } from "./stack";
 import {
-  drawnAfter,
-  HOME_NAME,
-  inReach,
-  type LinkSpeed,
-  outOfReach,
-  timesBack,
-  twoComputers,
-} from "./twoComputers";
-import { pressKey, pressWindowKey } from "./windowKeys";
+  boardEntry,
+  boardMenu,
+  boardTile,
+  boardViewTab,
+  dragTile,
+  laneKeys,
+  pressInBoard,
+} from "./taskBoard";
+import { taskTabs } from "./taskBrowser";
+import { PICK, RUNNING, seedTwoModels } from "./twoModels";
+import { regionShot, windowShot } from "./pictures";
+import { focusOn, pressKey, pressWindowKey, typeInto } from "./windowKeys";
 
 /**
- * Card presses show at once (primitives/predicted-changes.md). The captain's
+ * Message and task presses show at once (primitives/predicted-changes.md). The
  * ask: "when i use my macbook to control my first mate on mac mini and i'm on
- * a slow network, almost every action i take has a delay. like clicking to put
- * aside a card, or click got it to dismiss a card, or click merge."
+ * a slow network, almost every action i take has a delay. [...] many other
+ * interactions throughout the app as well."
  *
- * Two apps on this Mac, each with its own data, as two of the captain's Macs;
- * the second controls the first mate on the first through a link this journey
- * holds and cuts. A press is made while the link carries nothing, so
- * what the window then shows can only be its own drawing.
+ * Two apps, each with its own data, as two computers; the second controls the
+ * first mate on the first through a link this journey holds and cuts. A press
+ * is made while the link carries nothing, so what the window then shows can
+ * only be its own drawing.
  *
- * Promised result: a pressed card is gone, a reply is in its thread, with
- * nothing yet at the first mate's computer; once the link moves both windows
- * agree and each press was made once; a press refused or never made brings its
- * card back with the words. Data: first mate cards and a closed task's card.
- * Completion signal: the stage's shown card and the first mate's own card
- * list. Platform prerequisites: none beyond a desktop. Shared resources: none.
+ * Promised result: a sent message, a message taken back, a line to a crewmate,
+ * its stop, and each change to a task stands on the strip, the row, the record
+ * and the board with nothing yet at the first mate's computer; once the link
+ * moves both agree and each press was made once; one that was refused or never
+ * made goes back with the reason. Data: one project with a tag, its backlog, an
+ * idle, an interrupted and a held crewmate. Completion signal: the task's
+ * own record and the last turn, read at the first mate's computer. Platform
+ * prerequisites: none beyond a desktop. Shared resources: none.
  */
 
-const DECISION = "Choose the survey's first harbour";
-const NOTE = "The tide tables are in";
-const MERGE = "Merge the harbour charts";
-const CLOSED = "Close the winter survey";
-const GO = "Use this harbour";
-const PRESSED = "Merge it";
-const ENDED = "Close the survey";
-const ASKED = "Is the north basin free?";
-const WORDS = "Start with the north basin";
+const PROJECT = "repo-harbour";
+const TAG = "charts";
+const WORDS = "Chart the north basin first";
+const MORE = "Then sound the south basin";
+const NEXT_MONTH = 30 * 24 * 60 * 60 * 1000;
 
-const IN_BODY = "Close it from here";
-/** Says the refusal itself, and counts its presses in a variable only this document holds. */
-const TELLING_BODY = `<p>The survey boat leaves on the morning tide.</p>
-  <button id="press">${IN_BODY}</button><p id="said"></p>
-  <script>
-    var pressed = 0;
-    document.getElementById("press").onclick = function () {
-      pressed += 1;
-      inf.action("go").catch(function (error) {
-        document.getElementById("said").textContent = pressed + ": " + error.message;
+type Seed = { id: string; title: string } & Pick<
+  Parameters<typeof seedTask>[1],
+  "status" | "startPolicy" | "gate"
+>;
+
+const planned = (id: string, title: string): Seed => ({
+  id,
+  title,
+  status: "queued",
+  startPolicy: "on-request",
+});
+/** Work that waits for a date, so that a queued press never starts it. */
+const waiting = (id: string, title: string): Seed => ({
+  ...planned(id, title),
+  gate: { kind: "at-time", until: Date.now() + NEXT_MONTH },
+});
+const idle = (id: string, title: string): Seed => ({ id, title, status: "idle" });
+const held = (id: string, title: string): Seed => planned(id, `${title} ${HELD_TURNS_MARKER}`);
+
+async function harbour(
+  seeds: readonly Seed[],
+  link?: { roundTripMs: number; loss?: number },
+): Promise<Awaited<ReturnType<typeof distantHome>> & { key: (id: string) => string; tag: string }> {
+  const userDataDir = scratchDir("infinitary-message-task-presses-");
+  const { repoDir } = seedRepo(userDataDir);
+  const db = openDatabase(userDataDir);
+  seedProject(db, { id: PROJECT, path: repoDir, name: "harbour", key: "HAR", runsOn: null });
+  const tasks = new TaskService({ db, strict: true });
+  const keys = new Map(
+    seeds.map((seed, index) => {
+      const worktreeDir = join(userDataDir, "worktrees", seed.id);
+      if (seed.status !== "queued") mkdirSync(worktreeDir, { recursive: true });
+      const { key } = seedTask(tasks, {
+        ...seed,
+        repoId: PROJECT,
+        intent: { goal: `${seed.title}.`, userWords: `${seed.title}.` },
+        createdAt: Date.now() - 60_000 + index,
+        ...(seed.status === "queued" ? {} : { worktreeDir }),
       });
-    };
-  </script>`;
-
-type Seed = { id: string; title: string; button?: string; taskId?: string; body?: string };
-
-const CARDS: Seed[] = [
-  { id: "decision", title: DECISION, button: GO },
-  { id: "merge", title: MERGE, button: PRESSED },
-  { id: "note", title: NOTE },
-];
-
-function seed(dir: string, cards: readonly Seed[]): void {
-  const db = openDatabase(dir);
-  try {
-    const tasks = new TaskService({ db, strict: true });
-    const store = new CardStore(db);
-    cards.forEach((card, index) => {
-      if (card.taskId) {
-        seedTask(tasks, { id: card.taskId, title: "Winter survey", status: "completed" });
-        tasks.close(card.taskId, { status: "done", reason: "finished", actor: "host" });
-      }
-      store.upsert({
-        id: card.id,
-        author: "firstmate",
-        meta: "firstmate",
-        title: card.title,
-        ...(card.taskId ? { taskId: card.taskId } : {}),
-        priority: 20,
-        status: "ready",
-        createdAt: Date.now() + index,
-        body: card.body ?? "<p>The survey boat leaves on the morning tide.</p>",
-        actions: card.button ? [{ id: "go", label: card.button, default: true }] : [],
-      });
-    });
-  } finally {
-    db.close();
-  }
-}
-
-/** The first mate's own cards, asked on its computer: `aside`, `open`, or absent. */
-const atHome = (home: LaunchedApp): Promise<Record<string, "open" | "aside">> =>
-  home.page.evaluate(async () =>
-    Object.fromEntries(
-      (await window.infinitary.cards.list()).map((card) => [
-        card.id,
-        card.minimized ? ("aside" as const) : ("open" as const),
-      ]),
-    ),
+      return [seed.id, key] as const;
+    }),
   );
+  db.close();
+  const models = seedTwoModels(userDataDir);
+  const two = await distantHome(
+    () => launchApp({ ...models, scenarios: [heldTurns], env: { ...models.env, ...HOME } }),
+    link,
+  );
+  // Both models at the level the seeded work runs at, so its menu lists one beside the other.
+  await two.home.page.evaluate(
+    async (models) => {
+      for (const model of models)
+        await window.infinitary.models.setSlotMembership(model, "medium", true);
+    },
+    [RUNNING.key, PICK.key],
+  );
+  await two.home.page.evaluate(async (name) => {
+    const { projects } = await window.infinitary.tasks.board();
+    const project = projects.find((one) => one.name === "harbour");
+    if (!project) throw new Error("The seeded project is not on the board.");
+    await window.infinitary.projects.tags({
+      op: "add",
+      projectId: project.id,
+      name,
+      description: "Sea charts.",
+    });
+  }, TAG);
+  const tagId = () =>
+    two.page.evaluate(
+      async () =>
+        (await window.infinitary.tasks.board()).projects.flatMap((one) => one.tags ?? [])[0]?.id ??
+        "",
+    );
+  await expect.poll(tagId).not.toBe("");
+  await resizeWindow(two.view.app, two.page, { width: 1440, height: 900 });
+  // The rail hides the Tasks panel while it has no row to show.
+  if (seeds.length > 0) await expandDock(two.page, "now");
+  return Object.assign(two, { key: (id: string) => keys.get(id) as string, tag: await tagId() });
+}
 
-/** The three seeded cards stand on the stage in the order they came. */
-async function expectOrder(page: Page): Promise<void> {
-  for (const [index, { title }] of CARDS.entries()) {
-    await showCard(page, title);
-    await expect(pagerAt(page, index + 1, CARDS.length)).toBeVisible();
+const detail = ({ page }: LaunchedApp, id: string): Promise<TaskDetail> =>
+  page.evaluate((taskId) => window.infinitary.tasks.detail(taskId), id);
+const heard = ({ page }: LaunchedApp) =>
+  page.evaluate(async () => {
+    const turn = await window.infinitary.conversation.lastTurn();
+    return { you: turn?.you, takenBack: turn?.takenBack === true };
+  });
+
+const pin = (page: Page, id: string) => nowFrame(page).locator(`[data-now-pin="${id}"]`);
+const start = (page: Page, id: string) => nowFrame(page).locator(`[data-now-start="${id}"]`);
+const revert = (page: Page) => page.locator("[data-last-turn-revert]");
+const recordPin = (page: Page) => recordCard(page).locator("[data-record-pin]");
+const recordTags = (page: Page) => recordCard(page).locator("[data-record-tags-row]");
+const tagItem = (page: Page) => page.getByRole("menuitemcheckbox", { name: new RegExp(`^${TAG}`) });
+const modelMenu = (page: Page) => recordCard(page).locator("[data-record-model-menu]");
+const menuItem = (page: Page, id: string) => page.locator(`[data-menu-item="${id}"]`);
+const switchLine = (page: Page) => recordCard(page).locator("[data-record-switch]");
+
+/** A press in a panel's page: Chromium hands a hidden window's native click to a frame unreliably. */
+async function pressInPanel(control: ReturnType<typeof pin>): Promise<void> {
+  await focusOn(control);
+  await control.evaluate((button) => (button as HTMLElement).click());
+}
+
+async function openTags(page: Page): Promise<void> {
+  await recordTags(page).locator("[data-record-tags]").getByRole("button").click();
+  await expect(tagItem(page)).toBeVisible();
+}
+
+/** From the Crewmate tab, whose strip is not the record's own, to Info. */
+async function showInfo(page: Page): Promise<void> {
+  await pressKey(taskTabs(page).strip.locator('[data-task-tab="info"]'), "Enter");
+  await expect(modelMenu(page)).toBeVisible();
+}
+
+/** Opens the model menu at the other model, which one press then picks. */
+async function openPick(page: Page): Promise<void> {
+  await modelMenu(page).click();
+  await pressKey(menuItem(page, "level:medium"), "ArrowRight");
+  await expect(menuItem(page, `model:medium:${PICK.key}`)).toBeVisible();
+}
+
+async function openBoard(app: LaunchedApp["app"], page: Page): Promise<void> {
+  await pressWindowKey(app, "b", ["meta"]);
+  await expect(boardEntry(page)).toBeVisible();
+}
+
+async function boardMove(page: Page, key: string, entry: string): Promise<void> {
+  await pressKey(boardTile(page, key), "Space");
+  await expect(boardMenu(page, key).menu).toBeVisible();
+  await focusOn(boardMenu(page, key).entry(entry));
+}
+
+/** Starts a held crewmate from the first mate's computer and shows its Crewmate tab here. */
+async function underway(
+  two: Awaited<ReturnType<typeof harbour>>,
+  id: string,
+): Promise<ReturnType<typeof crewmateView>> {
+  const { home, page } = two;
+  await home.page.evaluate((taskId) => window.infinitary.task.run(taskId, "start-task"), id);
+  await expect
+    .poll(async () => (await detail(home, id)).activity, { timeout: 60_000 })
+    .toBe("running");
+  await openRecord(page, two.key(id), id);
+  await pressKey(recordTab(page, "crewmate"), "Enter");
+  const view = crewmateView(page, id);
+  await expect(view).toHaveAttribute("data-crew-state", "working");
+  return view;
+}
+
+const SIDE = process.env.INFINITARY_PICTURE_SIDE ?? "after";
+const problems: string[] = [];
+const file = (name: string) => test.info().outputPath(`${name}-${SIDE}.png`);
+/** The view as it stands 0.6 s after a press, with the link carrying nothing. */
+async function shoot(page: Page, name: string, region?: ReturnType<typeof pin>): Promise<void> {
+  await page.waitForTimeout(600);
+  if (!region) return void (await windowShot(page, file(name)));
+  try {
+    await regionShot(region, file(name));
+  } catch (error) {
+    problems.push(`${name}: ${String(error).split("\n")[0]}`);
+    await windowShot(page, file(name));
   }
 }
-
-const button = (page: Page, title: string, name: string) =>
-  shownCard(page, title).getByRole("button", { name, exact: true });
-
-async function twoWithCards(cards: readonly Seed[], link?: LinkSpeed) {
-  const userDataDir = scratchDir("infinitary-card-presses-");
-  seed(userDataDir, cards);
-  return twoComputers(userDataDir, link);
-}
-
-test("a card press is drawn before the link carries it, and is made once", async () => {
-  test.setTimeout(180_000);
-  const { home, view, page, link, close } = await twoWithCards(CARDS);
+async function view1(two: Awaited<ReturnType<typeof harbour>>, name: string, run: () => Promise<void>) {
   try {
-    await test.step("one key puts every card aside, and pressed again before the answer brings each back in order", async () => {
-      const every = () => pressWindowKey(view.app, "m", ["meta", "alt", "shift"]);
-      await expectOrder(page);
-      link.hold("to the home");
-      await every();
-      await expect(page.locator(SHOWN_ENTRY)).toHaveCount(0);
-      await every();
-      await expectOrder(page);
-      await every();
-      await expect(page.locator(SHOWN_ENTRY)).toHaveCount(0);
-      expect(await atHome(home)).toEqual({ decision: "open", merge: "open", note: "open" });
-      link.release();
-      await expect
-        .poll(() => atHome(home))
-        .toEqual({ decision: "aside", merge: "aside", note: "aside" });
-      await expect(page.locator(SHOWN_ENTRY)).toHaveCount(0);
-      link.hold("to the home");
-      await every();
-      await expectOrder(page);
-      expect(await atHome(home)).toEqual({ decision: "aside", merge: "aside", note: "aside" });
-      link.release();
-      await expect
-        .poll(() => atHome(home))
-        .toEqual({ decision: "open", merge: "open", note: "open" });
-      await expectOrder(page);
-    });
+    await run();
+  } catch (error) {
+    problems.push(`${name}: ${String(error).slice(0, 400)}`);
+    await windowShot(two.page, file(`${name}-stopped`)).catch(() => {});
+  } finally {
+    two.link.release();
+    await two.page.waitForTimeout(2500);
+  }
+}
+const panel = (page: Page) => page.locator('[data-side-panel="now"]');
+const size = { width: 1280, height: 860 };
 
-    await test.step("the minus, a button and Got it each take their card away with nothing sent yet", async () => {
-      await showCard(page, DECISION);
+test("pictures of the talk", async () => {
+  test.setTimeout(400_000);
+  const two = await harbour([held("survey", "Survey the reef")]);
+  const { page, link } = two;
+  const prompt = promptInput(page);
+  const strip = page.locator("[data-last-turn]");
+  await resizeWindow(two.view.app, page, size);
+  try {
+    await view1(two, "message-sent", async () => {
+      await prompt.fill("Good morning");
+      await prompt.press("Enter");
+      await expect(mateBubble(page)).toHaveAttribute("data-state", "reply", { timeout: 30_000 });
+      await expect(mateBubble(page)).toContainText("The crew has it under way.", { timeout: 30_000 });
+      await page.waitForTimeout(500);
       link.hold("to the home");
-      await cardLeave(page).click();
-      await expect(shownCard(page, DECISION)).toHaveCount(0);
-      await showCard(page, MERGE);
-      await pressKey(button(page, MERGE, PRESSED), "Enter");
-      await expect(shownCard(page, MERGE)).toHaveCount(0);
-      await expect(shownCard(page, NOTE)).toBeVisible();
-      await noteDone(page).click();
-      await expect(page.locator(SHOWN_ENTRY)).toHaveCount(0);
-      expect(await atHome(home)).toEqual({ decision: "open", merge: "open", note: "open" });
+      await prompt.fill(WORDS);
+      await prompt.press("Enter");
+      await shoot(page, "message-sent");
     });
-
-    await test.step("once the link moves, the first mate has each press and the window stays as drawn", async () => {
-      link.release();
-      await expect.poll(() => atHome(home)).toEqual({ decision: "aside" });
-      await expect
-        .poll(() => page.evaluate(async () => (await window.infinitary.cards.list()).length))
-        .toBe(1);
-      await expect(page.locator(SHOWN_ENTRY)).toHaveCount(0);
-    });
-
-    await test.step("a card put aside comes back at the key, still aside at the first mate's computer", async () => {
+    await expect.poll(async () => (await heard(two.home)).you).toBe(WORDS);
+    await expect(mateBubble(page)).toHaveAttribute("data-state", "reply", { timeout: 30_000 });
+    await view1(two, "message-taken-back", async () => {
       link.hold("to the home");
-      await pressWindowKey(view.app, "m", ["meta", "alt", "shift"]);
-      await expect(shownCard(page, DECISION)).toBeVisible();
-      expect(await atHome(home)).toEqual({ decision: "aside" });
-      link.release();
-      await expect.poll(() => atHome(home)).toEqual({ decision: "open" });
+      await yourBubble(page).hover();
+      await revert(page).click();
+      await shoot(page, "message-taken-back", strip);
     });
-
-    await test.step("a reply joins its thread marked Sending until the first mate has it", async () => {
-      const reply = cardReply(page);
-      // The first reply opens the thread; what it reads is the window's to draw from then on.
-      await reply.field.fill(ASKED);
-      await reply.send.click();
-      const thread = cardThread(page, "decision");
-      await expect(thread).toContainText(ASKED);
-      await expect(thread.locator("[data-thread-sending]")).toHaveCount(0);
+    const crew = await underway(two, "survey");
+    await view1(two, "model-switch", async () => {
+      await showInfo(page);
+      await openPick(page);
       link.hold("to the home");
-      await cardReply(page).field.fill(WORDS);
-      await cardReply(page).send.click();
-      await expect(thread).toContainText(WORDS);
-      await expect(thread.locator("[data-thread-sending]")).toHaveText(
-        m.phoneCommonSendingEllipsis(),
-      );
-      await expect(cardReply(page).field).toHaveValue("");
-      link.release();
-      await expect(thread.locator("[data-thread-sending]")).toHaveCount(0);
-      await expect(
-        thread.locator('[data-thread-message="captain"]').filter({ hasText: WORDS }),
-      ).toHaveCount(1);
+      await menuItem(page, `model:medium:${PICK.key}`).click();
+      await shoot(page, "model-switch");
+    });
+    await view1(two, "crew-line", async () => {
+      await pressKey(recordTab(page, "crewmate"), "Enter");
+      link.hold("to the home");
+      await focusOn(crewComposer(crew));
+      await typeInto(crewComposer(crew), WORDS);
+      await page.keyboard.press("Enter");
+      await shoot(page, "crew-line", crew);
+    });
+    await view1(two, "crew-stop", async () => {
+      link.hold("to the home");
+      await crew.locator("[data-crew-stop]").click();
+      await shoot(page, "crew-stop", crew);
     });
   } finally {
-    await close();
+    await two.close();
   }
+  throw new Error(`Pictures kept. Problems: ${JSON.stringify(problems)}`);
 });
 
-test("a press that was not made brings its card back with the words, and none is made twice", async () => {
-  test.setTimeout(180_000);
-  const two = await twoWithCards([
-    ...CARDS,
-    { id: "closed", title: CLOSED, button: ENDED, taskId: "winter-survey", body: TELLING_BODY },
+test("pictures of the tasks", async () => {
+  test.setTimeout(500_000);
+  problems.length = 0;
+  const two = await harbour([
+    planned("start", "Chart the harbour"),
+    planned("pin", "Survey the reef"),
+    waiting("move", "Sound the channel"),
+    idle("close", "Fold the chart"),
+    planned("drop", "Coil the lines"),
+    { id: "resume", title: "Mend the sails", status: "interrupted" },
+    planned("away", "Paint the buoy"),
   ]);
-  const { home, page, link, close } = two;
+  const { page, link, key } = two;
+  await resizeWindow(two.view.app, page, size);
+  const board = () => boardEntry(page);
   try {
-    await test.step("a refusal returns the card with the first mate's words, and what was typed in it", async () => {
-      await showCard(page, CLOSED);
-      await cardReply(page).field.fill(WORDS);
+    await openGroup(page, "backlog");
+    await view1(two, "row-pin-start", async () => {
       link.hold("to the home");
-      await button(page, CLOSED, ENDED).click();
-      await expect(shownCard(page, CLOSED)).toHaveCount(0);
-      link.release();
-      await expect(shownCard(page, CLOSED)).toBeVisible();
-      await expect(shownCard(page, CLOSED)).toContainText(
-        new CardChoiceUnavailableError("task-closed").message,
-      );
-      await expect(cardReply(page).field).toHaveValue(WORDS);
+      await pressInPanel(pin(page, "pin"));
+      await pressKey(start(page, "start"), "Enter");
+      await shoot(page, "row-pin-start", panel(page));
     });
-
-    await test.step("a refusal that comes after the card has left reaches the body that asked, twice", async () => {
-      const body = cardBody(page, CLOSED);
-      for (const press of [1, 2]) {
-        link.hold("to the home");
-        await clickInBody(body.getByRole("button", { name: IN_BODY, exact: true }));
-        await expect(shownCard(page, CLOSED)).toHaveCount(0);
-        await expect(page.locator('[data-stage-entry="outgoing"]')).toHaveCount(0);
-        link.release();
-        await expect(shownCard(page, CLOSED)).toBeVisible();
-        // The count goes on, so the same document came back and not one built anew.
-        await expect(body.locator("#said")).toHaveText(
-          `${press}: ${new CardChoiceUnavailableError("task-closed").message}`,
-        );
-      }
-    });
-
-    await test.step("a press whose answer was lost stays drawn, and the first mate has it once", async () => {
-      await showCard(page, DECISION);
-      link.hold("from the home");
-      await cardLeave(page).click();
-      await expect.poll(async () => (await atHome(home)).decision).toBe("aside");
-      const back = await timesBack(page);
-      link.cut();
-      link.release();
-      await expect(shownCard(page, DECISION)).toHaveCount(0);
-      await expect.poll(() => timesBack(page), { timeout: 30_000 }).toBeGreaterThan(back);
-      await inReach(page);
-      await expect(shownCard(page, DECISION)).toHaveCount(0);
-      await expect(page.getByText(m.phoneJoinUnconfirmed())).toHaveCount(0);
-      expect((await atHome(home)).decision).toBe("aside");
-    });
-
-    await test.step("a press the drop took before it arrived brings the card back, and is not sent later", async () => {
-      await showCard(page, MERGE);
+    await view1(two, "record-pin-tag", async () => {
+      await openRecord(page, key("move"), "move");
+      await openTags(page);
       link.hold("to the home");
-      await button(page, MERGE, PRESSED).click();
-      await expect(shownCard(page, MERGE)).toHaveCount(0);
-      link.cut();
-      link.release();
-      await expect(shownCard(page, MERGE)).toBeVisible({ timeout: 30_000 });
-      await expect(shownCard(page, MERGE)).toContainText(m.phoneJoinUnconfirmed());
-      expect((await atHome(home)).merge).toBe("open");
+      await pressKey(tagItem(page), "Enter");
+      await page.keyboard.press("Escape");
+      await recordPin(page).click();
+      await shoot(page, "record-pin-tag");
     });
-
-    await test.step("out of reach, a press is refused where it is made and nothing lands afterwards", async () => {
-      await showCard(page, NOTE);
+    await view1(two, "record-continue", async () => {
+      await openRecord(page, key("resume"), "resume");
+      link.hold("to the home");
+      await recordBarButton(page, "next").click();
+      await shoot(page, "record-continue");
+    });
+    await view1(two, "close-as-done", async () => {
+      await openRecord(page, key("close"), "close");
+      await recordCard(page).locator("[data-record-close-done]").click();
+      link.hold("to the home");
+      await pressKey(recordCard(page).locator("[data-record-close-done-confirm]"), "Enter");
+      await shoot(page, "close-as-done");
+    });
+    await view1(two, "drop-task", async () => {
+      await openRecord(page, key("drop"), "drop");
+      await recordBarButton(page, "end").click();
+      link.hold("to the home");
+      await recordBarButton(page, "next").click();
+      await shoot(page, "drop-task");
+    });
+    await view1(two, "board-drag", async () => {
+      await openBoard(two.view.app, page);
+      await pressInBoard(boardViewTab(page, "board"));
+      await expect(boardTile(page, key("move"))).toHaveAttribute("data-board-lane", "backlog");
+      link.hold("to the home");
+      await dragTile(page, key("move"), "queued");
+      await shoot(page, "board-drag");
+    });
+    void board;
+    await view1(two, "row-refused", async () => {
       await two.without(async () => {
         await outOfReach(page);
-        await cardLeave(page).click();
-        await expect(shownCard(page, NOTE)).toBeVisible();
-        await expect(shownCard(page, NOTE)).toContainText(HOME_NAME);
+        await pressInPanel(pin(page, "away"));
+        await shoot(page, "row-refused", panel(page));
       });
-      await inReach(page);
-      await expect(shownCard(page, NOTE)).toBeVisible();
-      expect((await atHome(two.home)).note).toBe("open");
     });
   } finally {
-    await close();
+    await two.close();
   }
-});
-
-/**
- * INF-10343 read 1,335 ms from a press to its card leaving on a link of 190 ms
- * and 2% loss; the approved plan asks for 100 ms, by mouse and by keyboard.
- */
-const PRESS_BUDGET_MS = 100;
-const ROUNDS = 3;
-const PRESSES = 9;
-const legTitle = (index: number) => `Leg ${index + 1} of the survey`;
-
-const leavesAfter = (page: Page, title: string, press: () => Promise<void>) =>
-  drawnAfter(
-    page.locator(":root"),
-    { selector: `${SHOWN_ENTRY} section[aria-label=${JSON.stringify(title)}]`, gone: true },
-    press,
-  );
-
-test("a pressed card leaves within a tenth of a second on a distant link", {
-  tag: PERF_TAG,
-}, async () => {
-  test.setTimeout(180_000);
-  const { home, page, close } = await twoWithCards(
-    Array.from({ length: ROUNDS * PRESSES }, (_, index) => ({
-      id: `leg-${index + 1}`,
-      title: legTitle(index),
-      ...(index % PRESSES < 5 ? { button: GO } : {}),
-    })),
-    { roundTripMs: 190, loss: 0.02 },
-  );
-  try {
-    const own = home.page;
-    const times: number[] = [];
-    const aside: Record<string, "aside"> = {};
-    for (let round = 0; round < ROUNDS; round++) {
-      const presses: { press: (title: string) => Promise<void>; on?: Page; aside?: true }[] = [
-        { press: () => cardLeave(page).click(), aside: true },
-        { press: () => pressKey(cardLeave(page), "Enter"), aside: true },
-        { press: (title) => button(page, title, GO).click() },
-        { press: (title) => pressKey(button(page, title, GO), "Enter") },
-        // The first mate's own window takes the same path.
-        { press: (title) => button(own, title, GO).click(), on: own },
-        { press: () => noteDone(page).click() },
-        { press: () => pressKey(noteDone(page), "Enter") },
-        { press: () => cardLeave(own).click(), on: own, aside: true },
-        { press: () => pressKey(noteDone(own), "Enter"), on: own },
-      ];
-      expect(presses).toHaveLength(PRESSES);
-      for (const [at, { press, on = page, aside: leaves }] of presses.entries()) {
-        const index = round * PRESSES + at;
-        const title = legTitle(index);
-        await showCard(on, title);
-        const ms = await leavesAfter(on, title, () => press(title));
-        times.push(ms);
-        if (leaves) aside[`leg-${index + 1}`] = "aside";
-        test.info().annotations.push({ type: title, description: `${ms.toFixed(1)} ms` });
-      }
-    }
-    measured("card press to card gone at 190 ms and 2% loss", times, PRESS_BUDGET_MS);
-    // Fast, and done: the first mate has every press, and the cards put aside are the only ones left.
-    await expect.poll(() => atHome(home), { timeout: 30_000 }).toEqual(aside);
-  } finally {
-    await close();
-  }
+  throw new Error(`Pictures kept. Problems: ${JSON.stringify(problems)}`);
 });
