@@ -623,8 +623,8 @@ export default function TaskBoardCard({
   const sayRefused = (taskId: string, why: string) =>
     setLive({ text: why, tone: "refused", refused: { taskId, why } });
   /**
-   * A move can be refused, or its question cancelled, just as another window starts the task:
-   * where the tile then went follows the reason, and does not take its place. A
+   * A refusal can come just before the reading that shows why, such as a task another window
+   * started: where the tile then went follows the reason, and does not take its place. A
    * task being started is in Queued before Working, so the reason stays for every such move.
    */
   const sayMoved = (taskId: string, text: string) =>
@@ -805,7 +805,7 @@ export default function TaskBoardCard({
   // focus goes where a live change sends it: to the task where this view
   // draws it now, else to the row now nearest where it stood - at once,
   // never later onto a tile another view draws.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new board or move is the trigger; sayRefused and turnTo only write
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new board or move is the trigger; say and turnTo only write
   useEffect(() => {
     if (!pending || !board) return;
     const task = board.tasks.find((row) => row.id === pending.taskId);
@@ -813,7 +813,7 @@ export default function TaskBoardCard({
     setPending(null);
     // The board drew the move itself: focus already follows it.
     if (pending.busy) return;
-    sayRefused(pending.taskId, m.nowPanelBoardMoveChanged({ key: pending.key }));
+    say(m.nowPanelBoardMoveChanged({ key: pending.key }), "refused");
     const next = nearestTo({ taskId: pending.taskId, lane: pending.from, index: pending.index });
     if (next) turnTo(next);
   }, [board, pending]);
