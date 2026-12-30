@@ -1113,16 +1113,25 @@ The crew does the setup after merge; the captain gives only the sign-ins and the
 
 ### The listing
 
-`packaging/play-store/` keeps the store listing in the layout Gradle Play Publisher reads: each catalog language's title, short description and full description, and the icon and feature graphic, with the phone pictures' headlines beside them.
+`packaging/play-store/` keeps the store listing in the layout Gradle Play Publisher reads:
+each catalog language's title,
+short description and full description,
+and the icon and feature graphic,
+with the phone pictures' headlines beside them.
 `packaging/play-store/README.md` says where each part comes from.
-`android-play-pictures.yml` builds the app once and takes 15 pictures in each of the 14 languages: eight phone, three foldable and four 10-inch tablet.
-The app joins a disposable computer that carries the launch video's made-up work in the picture's language, as the App Store's pictures do, and each phone picture has a headline above its screen (`docs/android/store-capture.md`).
+`android-play-pictures.yml` builds the app once and takes 15 pictures in each of the 14 languages: eight phone, three foldable and four 10-inch tablet (`docs/android/store-capture.md`, "The screens").
 The picture jobs use free hosted Ubuntu and Google's Play emulator profiles; they need no joined computer, Play sign-in or release signing key.
 Each job runs `scripts/android-play-capture.ts`, which reads through the hosted emulator's adb drops as the journeys do (`scripts/android-adb-link.ts`): it finishes the boot wait the Android CLI gives up at a closed link, runs each language's capture on the emulator detached from the link, and reads that language's pictures as one tar stream whose SHA-256 must match the one the emulator takes, reading it again only after a drop the watch saw.
 The release does not commit the pictures: the workflow keeps the complete listing as `play-store-listing`.
 An Android workflow request with `parts: play-listing` previews those same assets without touching Play.
 The crew checks each PNG before requesting the move.
-A move refuses missing or over-limit text, a missing headline or one that names a price, incomplete picture sets, phone pictures that are not 1080 by 1920, tablet pictures that are not 2560 by 1440, and foldable sets without a 1:1 inner, 4:3 inner landscape and 10:16 outer portrait image in every language.
+A move refuses missing or over-limit text,
+a missing headline or one that names a price,
+incomplete picture sets,
+phone pictures that are not 1080 by 1920,
+tablet pictures that are not 2560 by 1440,
+and foldable sets without a 1:1 inner,
+4:3 inner landscape and 10:16 outer portrait image in every language.
 The Android Publisher API does not have a foldable screenshot type.
 The crew stages the reviewed foldable pictures in Play Console and checks the slots before a production move; the job publishes the supported assets only.
 Once a production move is live in Play, `GOOGLE_PLAY_PAGE` in `src/shared/sitePages.ts` gets the listing's address, so the desktop's Get the app step and `infinitary link --phone` name Google Play beside the App Store.

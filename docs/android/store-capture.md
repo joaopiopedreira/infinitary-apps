@@ -2,7 +2,10 @@
 
 ## The screens
 
-Each language and screen shape gets a disposable test home of its own (`scripts/phone-test-home.ts --launch`), which carries the launch video's made-up work in that language: `tests/helpers/phoneLaunchWorld.ts` stages it and `tests/helpers/launchWords/` holds its words, one file a language.
+Each language and screen shape gets a disposable test home of its own (`scripts/phone-test-home.ts --launch`),
+which carries the launch video's made-up work in that language:
+`tests/helpers/phoneLaunchWorld.ts` stages it and `tests/helpers/launchWords/` holds its words,
+one file a language.
 The App Store's pictures show the same work in English (`docs/ios.md`, "The pictures").
 Nothing in it reaches a real project, account or sign-in.
 
