@@ -1231,13 +1231,19 @@ export class ComputerMoves {
         const left = await this.options.leftovers?.leave?.(taskId);
         if (left && reportsAnything(left))
           this.tellLeftComputer(taskId, RUNS_ON_THIS_MAC, left, String(move.at));
-        if (move.fromDir && (await pathExists(move.fromDir)))
-          await this.options.workspace.removeTaskWorktree({
+        if (move.fromDir && (await pathExists(move.fromDir))) {
+          const stands = await this.options.workspace.removeTaskWorktree({
             taskId,
             cwd: move.fromDir,
             branch: record.branch || defaultTaskBranch(taskId),
             repoDir: record.repoDir,
           });
+          if (stands)
+            this.options.tasks.note(taskId, said("recordNoteHostCopyNotInPlace"), {
+              news: true,
+              feed: true,
+            });
+        }
       } else {
         if (!this.options.machines?.retireMoved)
           throw new Error(`${this.computerName(move.from)} cannot remove it`);

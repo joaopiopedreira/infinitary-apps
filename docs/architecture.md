@@ -629,6 +629,8 @@ which would keep `git worktree prune` from forgetting a copy discarded after a f
 and any other such copy is refused as having edits;
 the pool pins that commit on `refs/worktree/infinitary/handed-over` before moving the tree and a start drops the pin once on the task branch,
 even on reuse.
+A start also marks the copy as its task's on `refs/worktree/infinitary/copy-of/<task>`, before it drops that pin,
+and no cleanup takes a folder without that mark or pin unless it is on the task's branch (`docs/task-record.md`, "Only the task's own copy goes").
 `tests/helpers/stopPoints.ts` enumerates each operation's restart boundaries, including the hand-over journal's writes, the files in a reply or steer and the purge's session boundaries; `gitStops.ts` pauses a start or clone before a Git write without unwinding into error cleanup.
 Idle slots are bounded per repository, in total and by age, and boot finishes any return a quit interrupted.
 A tree the pool cannot give is **cloned where the disk clones** (APFS on a Mac; `src/core/workspace/worktreeSeeds.ts`, issue #276) from one clean detached checkout per repository kept in `userData/worktree-seeds/<repo key>`, so its tracked files share blocks with that checkout until either side changes one; a clone git does not read clean falls back to `git worktree add`.

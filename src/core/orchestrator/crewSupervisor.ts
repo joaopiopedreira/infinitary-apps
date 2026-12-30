@@ -7,6 +7,7 @@ import type { CrewSpeed } from "@shared/crewSpeed";
 import { computerForgeName } from "@shared/deviceSetup";
 import { hasChangeRequests } from "@shared/forge";
 import { saidPart } from "@shared/i18n/said";
+import { SaidError } from "@shared/i18n/saidError";
 import type { PlanChange } from "@shared/planParts";
 import { speedOfferFor } from "@shared/providers";
 import { compareSemver } from "@shared/semver";
@@ -1532,7 +1533,8 @@ export class CrewSupervisor {
   /**
    * The retention purge control (D-13): the one destructive control. Every
    * task, its worktree, its session JSONL, its cards, lane, timeline and
-   * links go; projects stay. A task folder that refused removal is the
+   * links go; projects stay. A task folder that refused removal, or a folder
+   * in a copy's place that is not its task's (`folderAtCopy`), is the
    * answer's `refusal`, once every task has gone (`removePurgedFolders`).
    */
   async purgeAllTasks(): Promise<{ purged: number; refusal?: unknown }> {
@@ -1565,13 +1567,17 @@ export class CrewSupervisor {
       this.options.purgedFolders,
     );
     for (const record of records) {
-      if (record.worktreeDir && record.workspaceState !== "removed") {
+      const folder = record.worktreeDir;
+      if (folder && record.workspaceState !== "removed") {
         await this.options.workspace
           .removeTaskWorktree({
             taskId: record.id,
-            cwd: record.worktreeDir,
+            cwd: folder,
             branch: record.branch,
             repoDir: record.repoDir,
+          })
+          .then((left) => {
+            if (left) refusals.push(new SaidError(saidPart("recordFolderNotTaskCopy", { folder })));
           })
           .catch((refused: unknown) => refusals.push(refused));
       }

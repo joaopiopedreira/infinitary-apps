@@ -7,6 +7,7 @@ import { FolderHoldsMount } from "../folderMounts";
 import type { ModelSession } from "../session/session";
 import { HANDOVER_IN_DIR_NAME } from "../tasks/handoverFiles";
 import { ForgeAuthRequiredError, OrganizationBlocksError } from "../workspace/forgeAuth";
+import type { FolderLeft } from "../workspace/ownCopy";
 import type { MovedFolders } from "../workspace/workMove";
 import type { PlacedTaskState, PlacedTasks } from "./placedTasks";
 import { RuntimeNotReady, type WorkingCopies } from "./workingCopies";
@@ -215,19 +216,20 @@ export async function workingCopyOrder<H extends CopyingConversation>(
       }
       case "inf:working-copy:retire": {
         const [retire] = request as WorkOrderRequest<"inf:working-copy:retire">;
+        let left: FolderLeft;
         if (retire.discard) {
           // As a keep's: nothing may change the copy while it goes.
           if (held.session || held.opening || held.state.running)
             throw new Error("This task's conversation is still open here.");
-          await copies.discard(held.task);
+          left = await copies.discard(held.task);
         } else {
           try {
-            await copies.retire(held.task, retire.kept);
+            left = await copies.retire(held.task, retire.kept);
           } catch (caught) {
             return { ok: true, mounts: mountsAsked(retire, caught) };
           }
         }
-        answer = { ok: true };
+        answer = { ok: true, ...(left ? { left: true } : {}) };
         break;
       }
       case "inf:working-copy:move-out": {

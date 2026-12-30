@@ -244442,6 +244442,10 @@
                 "mounted",
                 "unknown"
               ]
+            },
+            "left": {
+              "type": "boolean",
+              "const": true
             }
           },
           "required": [

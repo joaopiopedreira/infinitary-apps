@@ -10,6 +10,7 @@ import { linkOutOf } from "./linkOut";
 import { OPERATION_UNDER_WAY } from "./operationUnderWay";
 import { repositoryAt } from "./taskClone";
 import { taskCloneAt } from "./taskCloneFile";
+import { COPY_MARK_PREFIX } from "./workspaceRefs";
 
 /**
  * The warm worktree pool (scout fm3000-warm-worktree-pool-s1, captain's
@@ -75,7 +76,7 @@ const KEPT_DIR = "node_modules";
  * `git worktree move`, goes with `git worktree prune`, and no other checkout
  * of the repository lists it.
  */
-const HANDOVER_REF = "refs/worktree/infinitary/handed-over";
+export const HANDOVER_REF = "refs/worktree/infinitary/handed-over";
 
 type IdleSlot = { dir: string; key: string; parkedAt: number };
 
@@ -480,7 +481,10 @@ export async function copyToTakeBack(
     // drop it; one made on `branch` is the copy's own work, held by no other ref.
     const held = (await git(dir, ["for-each-ref", "--contains", "HEAD", "--format=%(refname)"]))
       .split("\n")
-      .some((ref) => ref && !(branch && ref === `refs/heads/${branch}`));
+      .some(
+        (ref) =>
+          ref && !ref.startsWith(COPY_MARK_PREFIX) && !(branch && ref === `refs/heads/${branch}`),
+      );
     if (!held) return null;
     const marked = await git(dir, [
       "for-each-ref",

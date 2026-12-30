@@ -931,6 +931,7 @@
         "!src/core/workspace/worktreeSeeds.integration.test.ts",
         "!src/core/workspace/sharedFiles.integration.test.ts",
         "!src/core/workspace/sharedFiles.bounded.test.ts",
+        "!src/core/workspace/ownCopy.bounded.test.ts",
         "!src/core/workspace/takeBackCopy.bounded.test.ts",
         "!src/core/workspace/localLandRefused.bounded.test.ts",
         "!src/core/workspace/localLandSigning.bounded.test.ts",

@@ -894,8 +894,9 @@ export class PlacedCopies {
       },
       retire: async (taskId, kept) => {
         let mounts: UnremovedMounts | undefined;
+        let left: true | undefined;
         try {
-          ({ mounts } = await this.ask(deviceId, "inf:working-copy:retire", [
+          ({ mounts, left } = await this.ask(deviceId, "inf:working-copy:retire", [
             { orderId: `retire:${taskId}`, task: taskId, kept, sayMounts: true },
           ]));
         } catch (caught) {
@@ -904,13 +905,15 @@ export class PlacedCopies {
           throw new CopyKeptThere(messageOf(caught));
         }
         if (mounts) throw new CopyKeptThere(englishOf(mountsSaid(mounts)), mounts);
+        return left && "folder-left";
       },
       checkFiles: (taskId, files) => this.checkFiles(deviceId, taskId, files),
       discard: async (taskId) => {
         this.refuseDiscard(deviceId);
-        await this.ask(deviceId, "inf:working-copy:retire", [
+        const { left } = await this.ask(deviceId, "inf:working-copy:retire", [
           { orderId: `discard:${taskId}`, task: taskId, kept: null, discard: true },
         ]);
+        return left && "folder-left";
       },
     };
   }

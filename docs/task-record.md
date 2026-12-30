@@ -1033,6 +1033,34 @@ saving its work and removing the copy can take minutes on a busy computer.
 A copy on another computer goes the same way (`docs/helper.md`, "Its working copies").
 There only a failed save is told: a removal that fails is tried again the next time that computer is back.
 
+### Only the task's own copy goes
+
+A person can move or remove a task's copy and put a folder of their own at its path, so the path alone never says whose a folder is.
+Every cleanup asks one rule, `folderAtCopy` (`src/core/workspace/ownCopy.ts`), before it saves from, moves or deletes the folder at a task's place:
+a close, a discard, a purge, the start's retries, the removal after a move between computers, the start's pass over folders no record explains, and a joined computer's keep, retire and discard.
+
+- **The mark.**
+  Each copy is marked as its task's when it is made or taken back (`markCopy`): a private ref, `refs/worktree/infinitary/copy-of/<task>`, in the copy's own git data.
+  It follows the copy through a rename and `git worktree move`, no other checkout of the repository lists it, and a copy the pool gives the next task loses the mark of the last.
+- **A copy with no mark** was made before copies had one.
+  It is the task's while it has the task's own branch checked out in the task's repository; on any other branch, or detached, it is left.
+- **A copy whose project's folder is gone** has lost its mark with it.
+  It is the task's by a note the app keeps that names the copy's own `.git` file (`docs/saved-data/own-copy-note.md`), so a discard or a purge still removes it.
+- **A folder that is not the task's** stays exactly as it was.
+  The task closes as with its copy missing: what its branch holds is saved, and the branch goes unless a working copy still has it checked out, as one the person moved does.
+  The record and the feed say "working copy not in its place - the folder there is not marked as this task's,
+  so it was left as it is",
+  and the record then names what the branch held as "saved from the task's branch".
+  Neither says that the folder's edits were saved or offers a discard.
+- **A folder git cannot read** as a working copy is never deleted either.
+  A close keeps the copy as it does when a save fails; a discard or a purge leaves the folder unless that note tells it as the task's.
+- **A folder no record explains** stays with one feed line at each start that says why: it is not marked as a task's own copy, or its project's folder is not where it was.
+  "Its work could not be saved first" is said only of a copy whose save failed.
+- **A purge** names each folder it left in its answer.
+
+A task that works in its project's own folder has no copy, so nothing here removes that folder.
+`ownCopy.bounded.test.ts` checks the rule for every folder it names, at the home and on a computer that runs work.
+
 ## A question a close takes down
 
 A task's cards leave with it, so a close can take down a question nobody answered, such as a card still holding an action the captain asked for.
@@ -1218,7 +1246,57 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   Status is `open | active | done | dropped` with `activity` (starting/running/idle/interrupted) while active and `closed_reason` once closed; the offline corpus scripts pass the column through verbatim.
   The `delivered` status and the `finish` settle mode were retired together (cards/tasks/agents P2, WI-11, migration 30 maps every historical `delivered` row to `done`): an idle crewmate with unlanded work stays `active` and resumable, shown in the Tasks panel's `working` group like any other active row (captain: "if it's finished and doesn't need me, why is it even there?"; the captain later dropped the group's own separate "to land" bucket - it's just working), until merged, landed, or discarded.
   Settling CLOSES: land -> done/landed, merge-pr -> done/merged (also when the task's current pull request, read by its number, was already merged outside the app and none of its other pull requests is open or unreadable: nothing is sent, with autonomy on or off; INF-2490), an explicitly verified external release -> done/released (`settle_task` done, why `released`, with `evidence` recorded on the timeline; commits only history calls unmerged, such as a squash merge's originals, are kept on the task's kept ref, INF-2628), verified folder work -> done/finished (done, why `finished`, with `evidence`, leaving the folder untouched), any merged pull request or commit on main -> done/merged (done, why `merged`, with `delivered_in`), each through the one close as done ("One close as done"), discard -> dropped/discarded ("One drop"), and - on a task whose deliverable is an ANSWER (Task B of the crew-posture rationalization) - the captain's choice on its own crewmate's card closes it done/answered unless the crewmate declared that card `continues` (INF-1226) or it hands the captain the task's browser (INF-1322), while putting the card away never completes the task; reading an ordinary note still reaches its author, and a marked saved answer waits for explicit Done (the one other path, captain's call C of 2026-09-24: `settle_task` done, why `answered`, closes an IDLE answer task the first mate itself declared an internal step at creation - `WorkShape.internal_step`, its judgment under its instructions, stored and honoured with no host inference - done/answered once a live task names it as its basis or waits on it through a blocks link or once its crewmate reported its answer (INF-1137), or an answer task whose crewmate reports it finished after explicit acknowledgement, never merely after putting away a marked saved answer; a verified result-handoff receipt also permits reported idle work to close under the delivery safeguards in `docs/task-graph.md`), while merge-pr and land are refused on it outright; only the worktree and branch go, the row, its timeline and the session JSONL under `crewmates/<id>` stay (captain: "we shouldn't remove the entire session JSONL altogether"; P5 scopes pruning).
-  Fleet hygiene is enforced in code (interaction P0, WI-7): every close refusal is a structured `SettleRefusal` (`{ refused, task, tasks, ways, text }`, WI-12) whose runnable ways ride the settle wake as a fenced JSON block the first mate carries as effect buttons (`proceed_with_open` lets a settle bypass the children-open gate, keeping children planned); every closed status stamps `closed_at` in `patch`, a done/dropped close ALWAYS retires the worktree and branch (captain, 2026-09-22: "cleaned up period. no exceptions") - whatever never landed (uncommitted edits, tracked and untracked but not ignored, plus branch commits) is first saved as ONE commit on the hidden ref `refs/infinitary/kept/<task-id>` (`WorkspaceService.retireTaskWorktree`; outside refs/heads, never named on a surface, nothing expires it yet), git ancestry only decides whether a save is needed (it reads squash-merged work as unlanded forever), and the one exception is a save that FAILS, which keeps the tree with a feed line, until a drop of the closed task removes it ("One drop"); a task on a computer that runs work keeps its working copy there, `present` with no `worktree_dir`, and its close saves the same commit there, brings it home as a bundle and only then deletes the copy (`docs/helper.md`, "Its working copies"), and a working copy there whose task this Mac no longer records goes by the same rule, its work saved here first (`docs/helper.md`, "Leftovers"); boot hygiene applies the same rule to closed rows still holding a tree and to directories under `userData/worktrees` no record explains; the first mate's own discard of unlanded work is refused without `confirm` (its ways: discard anyway, or land/merge instead only on work that has a merge, a change that is not a review, which the merge's last look reads too, `hasMerge`; `settleRefusals.discardWays.bounded.test.ts` checks every task shape under every delivery), while the captain's confirmed Discard beside Merge saves the work and drops the task so Start again can restore it, a crewmate's merge card is one `merge` effect the host labels by the repository's posture, with a danger `settle discard` beside a merge that closes the task (INF-2744) - and never a keep button (closing the card is the keep; cards/tasks/agents P1), commissioning installs pnpm dependencies before the first turn (`WorkspaceService.installDependencies`, a timeline note; through `corepack pnpm`, at the `packageManager` version, when the search path holds corepack and no pnpm, and failing as "pnpm not found" when it holds neither, `pnpmCommand.ts`), and `reconcileFleetHygiene` at boot deletes every leftover task branch (marked as a task's, or named `fm/task-*`) no live task explains, each saved on its task's kept ref first, saying nothing about one that went and naming in its feed line one that could not be deleted (`leftoverBranches.ts`).
+  Fleet hygiene is enforced in code (interaction P0,
+  WI-7):
+  every close refusal is a structured `SettleRefusal` (`{ refused, task, tasks, ways, text }`,
+  WI-12) whose runnable ways ride the settle wake as a fenced JSON block the first mate carries as effect buttons (`proceed_with_open` lets a settle bypass the children-open gate,
+  keeping children planned);
+  every closed status stamps `closed_at` in `patch`,
+  a done/dropped close ALWAYS retires the task's own worktree and branch (captain,
+  2026-09-22:
+  "cleaned up period. no exceptions";
+  a folder in its place that is not the task's stays,
+  "Only the task's own copy goes") - whatever never landed (uncommitted edits,
+  tracked and untracked but not ignored,
+  plus branch commits) is first saved as ONE commit on the hidden ref `refs/infinitary/kept/<task-id>` (`WorkspaceService.retireTaskWorktree`;
+  outside refs/heads,
+  never named on a surface,
+  nothing expires it yet),
+  git ancestry only decides whether a save is needed (it reads squash-merged work as unlanded forever),
+  and the one exception is a save that FAILS,
+  which keeps the tree with a feed line,
+  until a drop of the closed task removes it ("One drop");
+  a task on a computer that runs work keeps its working copy there,
+  `present` with no `worktree_dir`,
+  and its close saves the same commit there,
+  brings it home as a bundle and only then deletes the copy (`docs/helper.md`,
+  "Its working copies"),
+  and a working copy there whose task this Mac no longer records goes by the same rule,
+  its work saved here first (`docs/helper.md`,
+  "Leftovers");
+  boot hygiene applies the same rule to closed rows still holding a tree and to directories under `userData/worktrees` no record explains that are a task's own copy;
+  the first mate's own discard of unlanded work is refused without `confirm` (its ways:
+  discard anyway,
+  or land/merge instead only on work that has a merge,
+  a change that is not a review,
+  which the merge's last look reads too,
+  `hasMerge`;
+  `settleRefusals.discardWays.bounded.test.ts` checks every task shape under every delivery),
+  while the captain's confirmed Discard beside Merge saves the work and drops the task so Start again can restore it,
+  a crewmate's merge card is one `merge` effect the host labels by the repository's posture,
+  with a danger `settle discard` beside a merge that closes the task (INF-2744) - and never a keep button (closing the card is the keep;
+  cards/tasks/agents P1),
+  commissioning installs pnpm dependencies before the first turn (`WorkspaceService.installDependencies`,
+  a timeline note;
+  through `corepack pnpm`,
+  at the `packageManager` version,
+  when the search path holds corepack and no pnpm,
+  and failing as "pnpm not found" when it holds neither,
+  `pnpmCommand.ts`),
+  and `reconcileFleetHygiene` at boot deletes every leftover task branch (marked as a task's,
+  or named `fm/task-*`) no live task explains,
+  each saved on its task's kept ref first,
+  saying nothing about one that went and naming in its feed line one that could not be deleted (`leftoverBranches.ts`).
   The D-13 purge is the one control that deletes the record; a closed task's leftover files go a week after the close (`docs/task-retention.md`).
   `crew_status` and the strip list resumable records (idle/interrupted) with the report from the `outcome` column, so a restart forgets nothing.
   Projects (`projects` table, `ProjectStore`): Scratch plus the projects the managed repositories belong to, each repository naming its one project in `repos.project_id`; a repository's own project is born in `saveNewRepo`'s transaction unless it joins an existing one, and is archived when its last repository is unregistered; keys `<KEY>-<seq>` (`deriveProjectKey`, or the key chosen when the project was added, `docs/fleet.md` "Choosing a task key") are the conversational handle from P3 on.

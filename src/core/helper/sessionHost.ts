@@ -626,7 +626,7 @@ export class SessionHost {
           ...stayOf(held),
           ...(state ? { state } : {}),
           ...(account ? { accountId: account } : {}),
-          ...(copies ? { workingCopy: copies.has(task) || copies.leftover(task) } : {}),
+          ...(copies ? { workingCopy: copies.holdsCopy(task) } : {}),
         };
       }),
     };

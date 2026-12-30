@@ -641,12 +641,14 @@ describe("fleet hygiene (interaction P0, WI-7)", () => {
     expect(workspace.retireTaskWorktree).toHaveBeenCalledWith(
       expect.objectContaining({ taskId: "ghost" }),
     );
-    // A non-empty directory that is not a checkout of its own cannot be
-    // saved, so it stays - and says so.
-    expect(events).toContainEqual({
-      type: "firstmate_note",
-      text: "1 working copy with no task is kept because its work could not be saved first: junk.",
-    });
+    // A directory that is no checkout stays - and says so.
+    const junk = join(paths.worktreesDir, "junk");
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: "firstmate_note",
+        text: `${junk} stays where it is, because it is not marked as a task's own working copy.`,
+      }),
+    );
   });
 });
 

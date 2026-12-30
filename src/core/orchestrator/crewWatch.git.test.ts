@@ -9,8 +9,8 @@
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import type { ChangePresentation } from "@shared/changePresentation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -28,6 +28,7 @@ import {
 import { closedCopiesParked, gitRepo } from "../../../tests/helpers/crewHarnessGit";
 import { deferred } from "../../../tests/helpers/deferred";
 import { heldTools } from "../../../tests/helpers/fakeSession";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { removeOnceGitEnds } from "../../../tests/helpers/trackedGit";
 import {
@@ -459,6 +460,127 @@ describe("closed task worktrees always go, work saved first (real git)", {
     );
     expect(await workspace.listWorktreeDirs()).toEqual(["live1"]);
     expect(events.filter((event) => event.type === "firstmate_note")).toEqual([]);
+  });
+
+  // Outside report #3591: a person moved a task's copy away and made a worktree of
+  // their own at its path, and the app's cleanups deleted it with its git-ignored files.
+  describe("a folder at a task's place that is not the task's copy", () => {
+    const SECRET = "SECRET=made-by-hand\n";
+
+    /** The person's worktree of the project at `cwd`, holding only a file git ignores. */
+    async function byHand(repoDir: string, cwd: string): Promise<void> {
+      await git(repoDir, ["worktree", "add", "-b", `theirs/${basename(cwd)}`, cwd, "main"]);
+      writeFileSync(join(repoDir, ".git", "info", "exclude"), ".env\n");
+      writeFileSync(join(cwd, ".env"), SECRET);
+    }
+
+    async function asItWas(cwd: string): Promise<void> {
+      expect(readFileSync(join(cwd, ".env"), "utf8")).toBe(SECRET);
+      expect(await git(cwd, ["branch", "--show-current"])).toBe(`theirs/${basename(cwd)}`);
+      expect(await git(cwd, ["status", "--porcelain"])).toBe("");
+    }
+
+    async function swappedByHand() {
+      const harness = await commissionReal();
+      const { cwd, repoDir } = harness;
+      writeFileSync(join(cwd, "meter.txt"), "fixed meter\n");
+      await git(cwd, ["add", "-A"]);
+      await git(cwd, ["commit", "-m", "fix the meter"]);
+      renameSync(cwd, join(scratchDir("infinitary-moved-copy-"), "moved"));
+      await git(repoDir, ["worktree", "prune"]);
+      await byHand(repoDir, cwd);
+      return harness;
+    }
+
+    it("stands through the task's close, which saves the task's commits and says so", async () => {
+      const harness = await swappedByHand();
+      const { cwd, branch, repoDir, taskId, tasks } = harness;
+      const beforeClose = tasks.timeline(taskId).length;
+
+      await cancelAndSettle(harness);
+
+      await asItWas(cwd);
+      expect(tasks.get(taskId)?.workspaceState).toBe("removed");
+      expect(await git(repoDir, ["branch", "--list", branch])).toBe("");
+      expect(await git(repoDir, ["show", `${kept(taskId)}:meter.txt`])).toBe("fixed meter");
+      expect(
+        tasks
+          .timeline(taskId)
+          .slice(beforeClose)
+          .filter((event) => /working copy|saved/.test(event.text))
+          .map(({ feed, text }) => ({ feed, text })),
+      ).toEqual([
+        {
+          feed: true,
+          text: "working copy not in its place - the folder there is not marked as this task's, so it was left as it is",
+        },
+        { feed: false, text: "saved from the task's branch: its 1 commit not in yet" },
+      ]);
+    });
+
+    it("stands through Settings' purge, whose answer names it", async () => {
+      const { cwd, supervisor, taskId, tasks, realWorkspace } = await swappedByHand();
+
+      const { refusal } = await supervisor.purgeAllTasks();
+      await realWorkspace?.deletionsSettled();
+
+      await asItWas(cwd);
+      expect(tasks.get(taskId)).toBeUndefined();
+      expect(String(refusal)).toContain(
+        `${cwd} stays where it is, because it is not marked as a task's own working copy.`,
+      );
+    });
+
+    // Outside report #3565: what the first words said of a folder made by hand, or of a copy
+    // whose project moved, was that its work could not be saved first.
+    it("stands through an app start, which removes the app's own copy beside it and says why each stays", async () => {
+      const { supervisor, tasks, realWorkspace, paths, events } = setup(fakeCrewmate(), {
+        realWorkspace: true,
+      });
+      const workspace = realWorkspace as RealWorkspaceService;
+      const at = (name: string) => join(paths.worktreesDir, name);
+      const copy = await workspace.createTaskWorktree("ghost1");
+      // The folder came after the task's close had already put its copy away.
+      seedTask(tasks, {
+        id: "closed1",
+        title: "Closed",
+        status: "cancelled",
+        worktreeDir: at("closed1"),
+        branch: "fm/task-closed1",
+        repoDir: copy.repoDir,
+      });
+      tasks.placement.markWorkspaceRemoved("closed1");
+      await byHand(copy.repoDir, at("closed1"));
+      await byHand(copy.repoDir, at("my-try"));
+      await git(paths.worktreesDir, ["clone", "--quiet", copy.repoDir, at("my-clone")]);
+      writeFileSync(join(at("my-clone"), ".env"), SECRET);
+      mkdirSync(at("my-notes"));
+      writeFileSync(join(at("my-notes"), "plan.txt"), "typed by hand\n");
+      const { dir: gone } = gitRepo("gone");
+      await workspace.createTaskWorktree("ghost2", gone);
+      writeFileSync(join(at("ghost2"), "draft.txt"), "never committed\n");
+      renameSync(gone, join(scratchDir("infinitary-moved-project-"), "elsewhere"));
+
+      await supervisor.watch.reconcileFleetHygiene();
+      await workspace.deletionsSettled();
+
+      expect(existsSync(copy.cwd)).toBe(false);
+      await asItWas(at("closed1"));
+      await asItWas(at("my-try"));
+      expect(readFileSync(join(at("my-clone"), ".env"), "utf8")).toBe(SECRET);
+      expect(readFileSync(join(at("my-notes"), "plan.txt"), "utf8")).toBe("typed by hand\n");
+      expect(readFileSync(join(at("ghost2"), "draft.txt"), "utf8")).toBe("never committed\n");
+      const notTheTasks = (name: string) =>
+        `${at(name)} stays where it is, because it is not marked as a task's own working copy.`;
+      expect(
+        events.flatMap((event) => (event.type === "firstmate_note" ? [event.text] : [])).sort(),
+      ).toEqual(
+        [
+          ...["closed1", "my-clone", "my-notes", "my-try"].map(notTheTasks),
+          `${at("ghost2")} stays where it is, because its project's folder is not where it was.`,
+        ].sort(),
+      );
+    });
   });
 
   // Intent (docs/task-record.md, "After the close answers"): a close answers
