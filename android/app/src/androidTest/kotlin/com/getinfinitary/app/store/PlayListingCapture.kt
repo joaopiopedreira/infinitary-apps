@@ -80,17 +80,19 @@ class PlayListingCapture : TalkJourney() {
                 pane("tasks")
                 photo("01-hero")
                 deck()
+                sidebar()
                 photo("02-deck")
                 rigor()
-                pane("activity")
+                sidebar()
                 photo("03-rigor")
                 automation()
+                sidebar()
                 panels()
                 photo("04-automation")
             }
             "square-inner" -> {
-                sidebar()
                 deck()
+                sidebar()
                 pane("tasks")
                 photo("01-square-inner")
             }
@@ -120,9 +122,15 @@ class PlayListingCapture : TalkJourney() {
     /** The returns merge card, read down to its proof and its map. */
     private fun rigor() {
         val said = card("rigor")
-        reveal(By.text(said.getString("foot")), "the card's map")
-        // The map stands under its line, so the card moves on until the map and the choices show.
-        cardScroller()?.scroll(Direction.DOWN, 0.4f)
+        val foot = By.text(said.getString("foot"))
+        reveal(foot, "the card's map")
+        // The map stands under its line, so the card moves on until that line is near its top.
+        val above = withLatest("the line over the map", find = { shown(foot, "the line over the map") }) { it.visibleBounds.top }
+        cardScroller()?.let { card ->
+            val window = card.visibleBounds
+            val share = (above - window.top).toFloat() / window.height() - 0.06f
+            if (share > 0.05f) card.scroll(Direction.DOWN, share.coerceAtMost(1f))
+        }
         CardNodes.awaitSettled()
     }
 
@@ -185,8 +193,9 @@ class PlayListingCapture : TalkJourney() {
         tab(name)
     }
 
-    /** Opens the wide layout's sidebar beside the stage. */
+    /** Opens the wide layout's sidebar beside the stage. A card that arrives may fold it, so it opens after its card. */
     private fun sidebar() {
+        front.await()
         if (!exists(By.res("phone-sidebar"))) tap(By.res("toggle-phone-panels"))
         shown(By.res("phone-sidebar"), "the sidebar")
     }
@@ -199,6 +208,7 @@ class PlayListingCapture : TalkJourney() {
     private fun photo(name: String) {
         // The keyboard a typed link raised is down before any picture.
         keyboardDownIfUp()
+        statusBar()
         CardNodes.awaitSettled()
         front.await()
         val image = screen()
@@ -210,6 +220,25 @@ class PlayListingCapture : TalkJourney() {
         } finally {
             image.recycle()
         }
+    }
+
+    /**
+     * A fixed time, a full Wi-Fi signal and battery, and no notification. SystemUI forgets them each time it starts, and a
+     * hosted emulator can end it in the middle of a capture, so they are set again before every picture.
+     */
+    private fun statusBar() {
+        val clock = By.res("com.android.systemui:id/clock")
+        repeat(3) {
+            for (command in STATUS_BAR)
+                device.executeShellCommand("am broadcast -a com.android.systemui.demo -e command $command")
+            // A language may write the time with a leading zero or its own digits.
+            val set = front.holds(10_000) {
+                runCatching { device.findObject(clock)?.text }.getOrNull().orEmpty()
+                    .filter(Char::isDigit).map(Char::digitToInt).joinToString("").trimStart('0') == "941"
+            }
+            if (set) return
+        }
+        error("The status bar never showed the pictures' time\n${dump()}")
     }
 
     private fun screen(): Bitmap {
@@ -225,5 +254,14 @@ class PlayListingCapture : TalkJourney() {
     private companion object {
         /** How long a stage, or a picture's screen, may take on a hosted emulator. */
         const val STAGE_MS = 90_000L
+
+        val STATUS_BAR = listOf(
+            "enter",
+            "clock -e hhmm 0941",
+            "battery -e level 100 -e plugged false -e powersave false",
+            "network -e mobile hide",
+            "network -e wifi show -e level 4 -e fully true",
+            "notifications -e visible false",
+        )
     }
 }

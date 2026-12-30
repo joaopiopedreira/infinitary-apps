@@ -126,6 +126,18 @@ export const PLAY_SCREENSHOTS = {
   "ten-inch-screenshots": 4,
 } as const;
 
+/** The one shape Google features on phones (9:16) and on tablets (16:9), at the size the listing's pictures are drawn. */
+export const PLAY_SHAPES = {
+  "phone-screenshots": { width: 1080, height: 1920 },
+  "ten-inch-screenshots": { width: 2560, height: 1440 },
+} as const;
+
+/** The words above the phone pictures (scripts/play-store-pictures.ts), and what Play's metadata policy keeps out of
+ * them: a price or a promotion (support.google.com/googleplay/android-developer/answer/9898842). The policy is about
+ * meaning, so only the English, which the other languages are written from, is read for it. */
+const HEADLINES = "headlines.json";
+const PRICE_WORD = /\b(free|price|sale|discount|cheap|deal|trial)\b|[$€£%]/i;
+
 const FOLD_ASPECTS = [[1, 1], [4, 3], [10, 16]] as const;
 
 function pictures(listings: string, locale: string, folder: string): string[] {
@@ -137,10 +149,14 @@ function screenshotFacts(path: string, folder: keyof typeof PLAY_SCREENSHOTS) {
   const size = statSync(path).size;
   if (size > 8_000_000) throw new Error("a screenshot must be at most 8 MB");
   const facts = pngFacts(readFileSync(path));
-  const [short, long] = [Math.min(facts.width, facts.height), Math.max(facts.width, facts.height)];
-  if (facts.alpha || short < 960 || long > 3840 || (folder !== "foldable-screenshots" && long * 10 > short * 23)) {
-    throw new Error(`${facts.width} by ${facts.height}${facts.alpha ? " with alpha" : ""}; use sides of 960 to 3,840 pixels without alpha and a supported aspect ratio`);
+  const shown = `${facts.width} by ${facts.height}${facts.alpha ? " with alpha" : ""}`;
+  if (folder !== "foldable-screenshots") {
+    const { width, height } = PLAY_SHAPES[folder];
+    if (facts.alpha || facts.width !== width || facts.height !== height) throw new Error(`${shown}; use ${width} by ${height} without alpha`);
+    return facts;
   }
+  const [short, long] = [Math.min(facts.width, facts.height), Math.max(facts.width, facts.height)];
+  if (facts.alpha || short < 960 || long > 3840) throw new Error(`${shown}; use sides of 960 to 3,840 pixels without alpha`);
   return facts;
 }
 
@@ -169,6 +185,31 @@ function screenshotFindings(listings: string, locale: string, required: boolean)
   return findings;
 }
 
+function headlineFindings(root: string): string[] {
+  const path = join(root, HEADLINES);
+  if (!existsSync(path)) return [`The listing has no ${HEADLINES}.`];
+  const headlines = JSON.parse(readFileSync(path, "utf8")) as Record<string, Record<string, Record<string, string>>>;
+  const english = headlines["en-US"] ?? {};
+  const findings: string[] = [];
+  for (const locale of LISTING_LOCALES) {
+    for (const [picture, lines] of Object.entries(english)) {
+      for (const line of Object.keys(lines)) {
+        if (!headlines[locale]?.[picture]?.[line]?.trim()) findings.push(`${locale}'s ${picture} picture is missing its ${line === "no" ? "No" : line} line.`);
+      }
+    }
+  }
+  for (const [picture, lines] of Object.entries(english)) {
+    for (const words of Object.values(lines)) {
+      const price = PRICE_WORD.exec(words)?.[0];
+      if (price) findings.push(`The ${picture} picture says "${price}"; Play takes no price or promotion in a picture.`);
+    }
+  }
+  if (Object.keys(english).length !== PLAY_SCREENSHOTS["phone-screenshots"]) {
+    findings.push(`${HEADLINES} has words for ${Object.keys(english).length} pictures; the listing needs ${PLAY_SCREENSHOTS["phone-screenshots"]}.`);
+  }
+  return findings;
+}
+
 export function listingFindings(root: string, { forMove }: { forMove: boolean }): string[] {
   const findings: string[] = [];
   const listings = join(root, "listings");
@@ -185,6 +226,7 @@ export function listingFindings(root: string, { forMove }: { forMove: boolean })
       if (length === 0 || length > limit) findings.push(`${locale}'s ${file} has ${length} characters; Play takes 1 to ${limit}.`);
     }
   }
+  findings.push(...headlineFindings(root));
   const picture = (folder: string) => pictures(listings, "en-US", folder);
   const [icon] = picture("icon");
   if (!icon) findings.push("The listing has no icon.");

@@ -2,9 +2,9 @@
  * Captures the Play listing's screens in one of Google's Play emulator profiles, for `android-play-pictures.yml`
  * (docs/android.md, "The listing"):
  *
- *   node scripts/android-play-capture.ts <profile> <output folder> [<locale>,...]
+ *   node scripts/android-play-capture.ts <profile> <output folder> <share>/<shares>
  *
- * Each language joins a disposable test home of its own, which carries the launch video's made-up work in that language
+ * It takes one share of the listing's languages, so that several jobs take them all. Each language joins a disposable test home of its own, which carries the launch video's made-up work in that language
  * (tests/helpers/phoneLaunchWorld.ts), as a journey joins one (scripts/android-journeys.ts). A tablet or foldable screen
  * is a finished listing picture; a phone's screens are kept under `screens/<locale>` of the output folder, for
  * scripts/play-store-pictures.ts to put their headlines above.
@@ -16,7 +16,7 @@
  * stream that must match the digest the emulator takes of the same stream, read again only when the watch saw a drop.
  *
  * A capture that fails keeps what says why under `failure/<locale>-<shape>` of the output folder, which the workflow
- * uploads with the pictures as `play-partial-<profile>-attempt-<n>` (`keepFailure`).
+ * uploads with the pictures as `play-partial-<profile>-<share>-attempt-<n>` (`keepFailure`).
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -61,6 +61,21 @@ export async function finishBoot(
     await pause(2000);
   }
   throw new Error(`The emulator did not finish booting within ${limitMs / 1000} s`);
+}
+
+/** Restarts the emulator and waits out the new boot, which the kernel's own id of each boot tells from the old one. */
+export async function restart(link: AdbLink, pause: (ms: number) => Promise<unknown> = sleep, limitMs = BOOT_MS): Promise<void> {
+  const boot = ["shell", "cat /proc/sys/kernel/random/boot_id"];
+  const before = (await throughDrop(link, boot)).stdout.trim();
+  const until = link.now() + limitMs;
+  await link.run(["reboot"], 30_000);
+  for (;;) {
+    const now = await link.run(boot, 30_000);
+    if (now.status === 0 && now.stdout.trim() !== before) break;
+    if (link.now() >= until) throw new Error(`The emulator did not restart within ${limitMs / 1000} s`);
+    await pause(2000);
+  }
+  await finishBoot(link, pause, limitMs);
 }
 
 /** The emulator's processor time since it started, in ticks: all of it, and the idle part, which includes waits on its disk. */
@@ -227,16 +242,6 @@ export async function launchHome(scratch: string, language: string): Promise<Lau
   }
 }
 
-/** The status bar of every picture: a fixed time, a full signal and battery, and no notification. */
-const STATUS_BAR = [
-  "enter",
-  "clock -e hhmm 0941",
-  "battery -e level 100 -e plugged false -e powersave false",
-  "network -e wifi show -e level 4 -e fully true",
-  "network -e mobile show -e level 4 -e fully true -e datatype none",
-  "notifications -e visible false",
-];
-
 /** A picture set of one emulator: the shape the test captures, where its pictures go, and what the display is set to. */
 export type PictureSet = {
   shape: string;
@@ -245,6 +250,13 @@ export type PictureSet = {
   /** The display's place in SurfaceFlinger's list, for a foldable's two. */
   display?: number;
 };
+
+/** The listing languages of one share, such as `2/3`: every language falls in exactly one of a whole set of shares. */
+export function shareOf(share: string): string[] {
+  const [, part = 0, parts = 0] = (/^(\d+)\/(\d+)$/.exec(share) ?? []).map(Number);
+  if (part < 1 || part > parts) throw new Error(`${share} is no share of the languages, such as 1/3`);
+  return LISTING_LANGUAGES.map(([locale]) => locale).filter((_, index) => index % parts === part - 1);
+}
 
 /** Captures one shape in each of `locales`, one language after another. */
 export async function capture(
@@ -266,8 +278,6 @@ export async function capture(
       // The journeys' own teardown puts the emulator back in light with its rotation free, so each language sets them.
       await shell("cmd uimode night yes");
       await shell("wm user-rotation lock 0");
-      for (const command of STATUS_BAR)
-        await shell(`am broadcast -a com.android.systemui.demo -e command ${command}`);
       const result = await instrumentDetached(link, scratch, {
         testClass: "com.getinfinitary.app.store.PlayListingCapture",
         arguments: {
@@ -297,11 +307,10 @@ export async function capture(
 }
 
 async function main() {
-  const [profile, output, only] = process.argv.slice(2);
-  if (!profile || !output) throw new Error("Usage: node scripts/android-play-capture.ts <profile> <output folder> [<locale>,...]");
-  const locales = only ? only.split(",") : LISTING_LANGUAGES.map(([locale]) => locale);
-  const unknown = locales.filter((locale) => !LISTING_LANGUAGES.some(([known]) => known === locale));
-  if (unknown.length > 0) throw new Error(`The listing has no ${unknown.join(", ")}`);
+  const [profile, output, share] = process.argv.slice(2);
+  if (!profile || !output || !share)
+    throw new Error("Usage: node scripts/android-play-capture.ts <profile> <output folder> <share>/<shares>");
+  const locales = shareOf(share);
   const apks = join(process.env.RUNNER_TEMP ?? tmpdir(), "play-apks");
   const scratch = join(tmpdir(), `play-capture-${profile}`);
   mkdirSync(scratch, { recursive: true });
@@ -315,6 +324,11 @@ async function main() {
     const link = adbLink(watch);
     const shell = (command: string) => throughDrop(link, ["shell", command]);
     try {
+      if (profile === "medium_tablet") {
+        // Desktop windowing draws its own handle over the top of every app on a tablet, and Android reads this once a boot.
+        await shell("settings put global override_desktop_mode_features 0");
+        await restart(link);
+      }
       // The emulator's own log buffers hold a few minutes; a failure in a sweep's last language still reads from its boot.
       await throughDrop(link, ["logcat", "-G", "16M"]);
       // A locale sweep can outlast the emulator's idle screen timeout between fold postures.
@@ -343,6 +357,8 @@ async function main() {
           break;
         case "medium_tablet":
           await shell("wm size 2560x1440");
+          // At the profile's own 320 the 16:9 display is too low for a whole card beside the message box.
+          await shell("wm density 272");
           await take({ shape: "tablet", folder: "ten-inch-screenshots" });
           break;
         case "foldable_1_1":

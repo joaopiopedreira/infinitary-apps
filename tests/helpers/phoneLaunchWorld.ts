@@ -10,6 +10,8 @@ import type { PersonalSnapshot } from "@shared/personal/manifest";
 import { MOCK_PROVIDER_ID } from "../e2e/mockModels";
 import { fillMapPart } from "./architectureMap";
 import { budgetTimer } from "./budgets";
+import { launchMap } from "./launchMap";
+import { launchOrderPage } from "./launchOrderPage";
 import { LAUNCH_WORDS, type LaunchWords } from "./launchWords";
 import { buildPanelLibrary } from "./phonePanels";
 import { scratchDir } from "./scratchDirs";
@@ -77,20 +79,20 @@ const question = (
     "</fieldset>",
   ].join("");
 
-const step = (i: number, x: number, head: string, line: string) =>
+/** A right-to-left card starts its steps at the right, where SVG text of that direction also starts. */
+const step = (i: number, x: number, head: string, line: string, back: 1 | -1) =>
   [
-    `<circle cx="${x + 16}" cy="22" r="15" fill="var(--accent-dim)" stroke="var(--accent)"/>`,
-    `<text x="${x + 16}" y="27" text-anchor="middle" font-size="14" fill="var(--accent)">${i}</text>`,
+    `<circle cx="${x + 16 * back}" cy="22" r="15" fill="var(--accent-dim)" stroke="var(--accent)"/>`,
+    `<text x="${x + 16 * back}" y="27" text-anchor="middle" font-size="14" fill="var(--accent)">${i}</text>`,
     `<text x="${x}" y="66" font-size="14" fill="var(--fg-1)">${head}</text>`,
     `<text x="${x}" y="88" fill="var(--fg-3)">${line}</text>`,
   ].join("");
 
 /** The deck's three cards, the launch video's deck part: a choice, a plan and a yes or no. */
-const deck = ({
-  plan,
-  hero,
-  refund,
-}: LaunchWords): {
+const deck = (
+  { plan, hero, refund }: LaunchWords,
+  rtl: boolean,
+): {
   id: string;
   task: string;
   title: string;
@@ -105,8 +107,10 @@ const deck = ({
       `<p>${plan.lead}</p>`,
       `<figure aria-label="${plan.picture}">`,
       '<svg viewBox="0 0 750 100" width="100%" role="img">',
-      '<path d="M48 22 H560" stroke="var(--line-2)" stroke-dasharray="4 5"/>',
-      ...plan.steps.map(([head, line], i) => step(i + 1, i * 260, head, line)),
+      `<path d="${rtl ? "M702 22 H190" : "M48 22 H560"}" stroke="var(--line-2)" stroke-dasharray="4 5"/>`,
+      ...plan.steps.map(([head, line], i) =>
+        rtl ? step(i + 1, 750 - i * 260, head, line, -1) : step(i + 1, i * 260, head, line, 1),
+      ),
       "</svg></figure>",
       question("day", plan.question, [
         { value: "friday", label: plan.friday },
@@ -150,10 +154,36 @@ const deck = ({
 const BEFORE = [820, 910, 760, 1010, 1180, 1420, 880];
 const LAST = [940, 1080, 900, 1190, 1420, 1690, 1020];
 const sum = (a: number[]) => a.reduce((s, n) => s + n, 0);
-const money = (n: number) => `$${n.toLocaleString("en-US")}`;
+/** The report's numbers as `language` writes them, in Latin digits as every one of the app's own numbers is. */
+const written = (language: string) => {
+  const tag = `${language}-u-nu-latn`;
+  // Arabic's own form spells out US$, which reads backwards beside a number in a right-to-left line.
+  const money = language === "ar" ? "en" : tag;
+  const dollars = new Intl.NumberFormat(money, {
+    style: "currency",
+    currency: "USD",
+    currencyDisplay: "narrowSymbol",
+    maximumFractionDigits: 0,
+  });
+  const cents = new Intl.NumberFormat(money, {
+    style: "currency",
+    currency: "USD",
+    currencyDisplay: "narrowSymbol",
+  });
+  const percent = new Intl.NumberFormat(tag, { style: "percent" });
+  const day = new Intl.DateTimeFormat(tag, { weekday: "short", timeZone: "UTC" });
+  return {
+    money: (n: number) => dollars.format(n),
+    price: (n: number) => cents.format(n),
+    percent: (n: number) => percent.format(n / 100),
+    // 9 November 2026 is a Monday.
+    days: LAST.map((_, i) => day.format(Date.UTC(2026, 10, 9 + i))),
+  };
+};
+type Written = ReturnType<typeof written>;
 const pct = (a: number, b: number) => Math.round(((a - b) / b) * 100);
 
-function salesChart(words: LaunchWords["sales"]): string {
+function salesChart(words: LaunchWords["sales"], { money, days: names }: Written): string {
   const running = (a: number[]) => a.map((_, i) => sum(a.slice(0, i + 1)));
   const last = running(LAST);
   const before = running(BEFORE);
@@ -168,7 +198,7 @@ function salesChart(words: LaunchWords["sales"]): string {
         `<path d="M${x0} ${y(v)} H${x1}" stroke="var(--line-1)" stroke-dasharray="2 4"/><text x="${x0 - 8}" y="${y(v) + 4}" text-anchor="end" font-family="var(--font-mono)" font-size="11" fill="var(--fg-3)">$${v / 1000}k</text>`,
     )
     .join("");
-  const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+  const days = names
     .map(
       (d, i) =>
         `<text x="${x(i)}" y="${y0 + 20}" text-anchor="middle" font-family="var(--font-mono)" font-size="11" fill="var(--fg-3)">${d}</text>`,
@@ -179,7 +209,8 @@ function salesChart(words: LaunchWords["sales"]): string {
   const beforeEnd = y(before[6] ?? 0);
   return [
     `<figure aria-label="${words.picture(money(sum(LAST)), money(sum(BEFORE)))}">`,
-    '<svg viewBox="0 0 750 168" width="100%" role="img">',
+    // Time runs left to right in every language, so the words beside the last day start at its right.
+    '<svg viewBox="0 0 750 168" width="100%" role="img" style="direction:ltr">',
     '<defs><linearGradient id="mm-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4ade80" stop-opacity="0.32"/><stop offset="1" stop-color="#4ade80" stop-opacity="0"/></linearGradient></defs>',
     grid,
     `<path d="M${x0} ${y0} H${x1}" stroke="var(--line-2)"/>`,
@@ -196,31 +227,36 @@ function salesChart(words: LaunchWords["sales"]): string {
   ].join("");
 }
 
-const up = (n: number) => `<span class="mm-up">▲ ${n}%</span>`;
-const salesBody = (words: LaunchWords["sales"]) => [
-  "<style>",
-  ".mm-head{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}",
-  ".mm-big{font-size:40px;line-height:1;font-weight:600;letter-spacing:-0.02em;color:var(--fg-1);font-variant-numeric:tabular-nums}",
-  ".mm-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:rgba(74,222,128,0.14);color:#4ade80;font-size:15px;font-weight:600;margin-bottom:4px}",
-  ".mm-sub{color:var(--fg-3);margin:6px 0 4px}",
-  ".mm-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}",
-  ".mm-tile{background:var(--bg-2);border:1px solid var(--line-1);border-radius:10px;padding:10px 12px}",
-  ".mm-k{color:var(--fg-3);font-size:11px;font-family:var(--font-mono);text-transform:uppercase;letter-spacing:.06em}",
-  ".mm-v{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;margin-top:4px;color:var(--fg-1);font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}",
-  ".mm-up{color:#4ade80;font-size:12.5px;font-weight:600}",
-  "</style>",
-  `<div class="mm-head"><span class="mm-big">${money(sum(LAST))}</span><span class="mm-pill">▲ ${words.change(`${pct(sum(LAST), sum(BEFORE))}%`)}</span></div>`,
-  `<p class="mm-sub">${words.lead}</p>`,
-  salesChart(words),
-  '<div class="mm-tiles">',
-  `<div class="mm-tile"><div class="mm-k">${words.orders}</div><div class="mm-v">236 ${up(pct(236, 207))}</div></div>`,
-  `<div class="mm-tile"><div class="mm-k">${words.customers}</div><div class="mm-v">61 ${up(pct(61, 50))}</div></div>`,
-  `<div class="mm-tile"><div class="mm-k">${words.bestSeller}</div><div class="mm-v">${words.plant} <span class="mm-up">${words.sold}</span></div></div>`,
-  "</div>",
-].join("");
+const salesBody = (words: LaunchWords["sales"], write: Written) => {
+  const { money, percent } = write;
+  const up = (n: number) => `<span class="mm-up">▲ ${percent(n)}</span>`;
+  return [
+    "<style>",
+    ".mm-head{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}",
+    ".mm-big{font-size:40px;line-height:1;font-weight:600;letter-spacing:-0.02em;color:var(--fg-1);font-variant-numeric:tabular-nums}",
+    ".mm-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:rgba(74,222,128,0.14);color:#4ade80;font-size:15px;font-weight:600;margin-bottom:4px}",
+    ".mm-sub{color:var(--fg-3);margin:6px 0 4px}",
+    ".mm-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}",
+    ".mm-tile{background:var(--bg-2);border:1px solid var(--line-1);border-radius:10px;padding:10px 12px}",
+    ".mm-k{color:var(--fg-3);font-size:11px;font-family:var(--font-mono);text-transform:uppercase;letter-spacing:.06em}",
+    ".mm-v{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;margin-top:4px;color:var(--fg-1);font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}",
+    ".mm-up{color:#4ade80;font-size:12.5px;font-weight:600}",
+    "</style>",
+    `<div class="mm-head"><span class="mm-big">${money(sum(LAST))}</span><span class="mm-pill">▲ ${words.change(percent(pct(sum(LAST), sum(BEFORE))))}</span></div>`,
+    `<p class="mm-sub">${words.lead}</p>`,
+    salesChart(words, write),
+    '<div class="mm-tiles">',
+    `<div class="mm-tile"><div class="mm-k">${words.orders}</div><div class="mm-v">236 ${up(pct(236, 207))}</div></div>`,
+    `<div class="mm-tile"><div class="mm-k">${words.customers}</div><div class="mm-v">61 ${up(pct(61, 50))}</div></div>`,
+    `<div class="mm-tile"><div class="mm-k">${words.bestSeller}</div><div class="mm-v">${words.plant} <span class="mm-up">${words.sold}</span></div></div>`,
+    "</div>",
+  ].join("");
+};
 
 /** The running club's panel, the launch video's panels part. */
-const runsPanel = ({ runs }: LaunchWords) => `import type { PanelProps } from "@infinitary/contracts";
+const runsPanel = ({
+  runs,
+}: LaunchWords) => `import type { PanelProps } from "@infinitary/contracts";
 import { MicroLabel, Row } from "@infinitary/ui";
 
 const RUNS = ${JSON.stringify(
@@ -318,12 +354,14 @@ export function phoneLaunchWorld(
     async close() {
       await Promise.all(helpers.splice(0).map((run) => run.stop()));
     },
-    /** Everything but the other computers, before the phone joins, so its first read shows the launch. `language` is a
+    /** Everything but the other computers, before the phone joins, so its first read shows the launch. `asked` is a
      * catalog tag, or empty for English. */
-    async seed(language = "") {
-      const chosen = LAUNCH_WORDS[language || "en"];
+    async seed(asked = "") {
+      const language = asked || "en";
+      const chosen = LAUNCH_WORDS[language];
       if (!chosen) throw new Error(`The launch pictures have no words in ${language}`);
       words = chosen;
+      const write = written(language);
       // Withdrawn by its author: a Got it would put the test home's own note in the conversation above the ask, and a
       // note only put aside still waits on the captain in Tasks.
       for (const open of await core.dispatch("inf:cards:list", []))
@@ -365,7 +403,7 @@ export function phoneLaunchWorld(
       }
 
       // The deck: three crewmates of the game project, each waiting on its card.
-      for (const each of deck(words)) {
+      for (const each of deck(words, language === "ar")) {
         const id = `launch-deck-${each.id}`;
         seedTask(tasks, {
           id,
@@ -396,10 +434,15 @@ export function phoneLaunchWorld(
       mkdirSync(media, { recursive: true });
       const before = `${returns}-${"d".repeat(32)}.png`;
       const after = `${returns}-${"e".repeat(32)}.png`;
-      // The launch video's order page before and after the change, kept as pictures of the recording's own page.
+      // The launch video's order page before and after the change: in English the recording's own pictures of it, in
+      // another language the same page drawn with that language's words.
       copyFileSync(join(FIXTURES, "order-before.png"), join(media, before));
       copyFileSync(join(FIXTURES, "order-after.png"), join(media, after));
-      const map = readFileSync(join(FIXTURES, "map-data.json"), "utf8");
+      const page = (state: "before" | "after", picture: string, alt: string) =>
+        words === LAUNCH_WORDS.en
+          ? `<figure><img src="app-frame://images/${picture}" alt="${alt}"></figure>`
+          : `<figure aria-label="${alt}">${launchOrderPage(words, state, write, language === "ar")}</figure>`;
+      const map = launchMap(readFileSync(join(FIXTURES, "map-data.json"), "utf8"), words.map);
       card.rigor = cards.emitCrewmateCard(
         returns,
         {
@@ -412,10 +455,10 @@ export function phoneLaunchWorld(
             `<ul>${words.returns.changes.map((change) => `<li>${change}</li>`).join("")}</ul>`,
             `<h3>${words.returns.before}</h3>`,
             `<p>${words.returns.beforeText}</p>`,
-            `<figure><img src="app-frame://images/${before}" alt="${words.returns.beforePicture}"></figure>`,
+            page("before", before, words.returns.beforePicture),
             `<h3>${words.returns.after}</h3>`,
             `<p>${words.returns.afterText}</p>`,
-            `<figure><img src="app-frame://images/${after}" alt="${words.returns.afterPicture}"></figure>`,
+            page("after", after, words.returns.afterPicture),
             `<section><p>${words.returns.map}</p>${fillMapPart(MAP_PART, map)}</section>`,
           ].join(""),
           risk: returnsRisk(words.returns),
@@ -445,7 +488,12 @@ export function phoneLaunchWorld(
       });
       card.automation = cards.emitCrewmateCard(
         report,
-        { title: words.sales.title, body: salesBody(words.sales), actions: [], answering: true },
+        {
+          title: words.sales.title,
+          body: salesBody(words.sales, write),
+          actions: [],
+          answering: true,
+        },
         words.sales.task,
         modelName("claude-opus-5.5"),
       );
