@@ -1,6 +1,40 @@
 import type { Core } from "@core/index";
 import { clearPhoneCards } from "./phoneCrewCards";
 
+const DRAWN_PICTURE = "Four builds in the test line";
+const DRAWN_PART = "Playable preview of the test line";
+
+/** The words as a card's own script draws them under a named picture: the saved body holds them in no element. */
+const drawnByScript = (words: string) => `<figure aria-label="${DRAWN_PART}"><div data-drawn></div></figure><script>
+document.querySelector("[data-drawn]").innerHTML = '<img alt="${DRAWN_PICTURE}" width="240" height="12" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAAA8AQMAAABisaUeAAAAA1BMVEURIjOi/NOrAAAAF0lEQVR42mNgGAWjYBSMglEwCkYBOQAAB0QAAaBR3r0AAAAASUVORK5CYII="><p>${words}</p>';
+</script>`;
+
+/** The notes' lines in what the home sent its first mate's model. */
+export function noteLinesServed(bodies: readonly string[]): string[] {
+  const lines = new Set<string>();
+  const walk = (value: unknown) => {
+    if (typeof value === "string") {
+      for (const line of value.split("\n")) if (/^\s*- (text|paragraph) "/.test(line)) lines.add(line.trim());
+    } else if (value && typeof value === "object") for (const part of Object.values(value)) walk(part);
+  };
+  for (const body of bodies) walk(JSON.parse(body));
+  return [...lines];
+}
+
+/** Whether the model was told both notes: the drawn words by what the page showed around them, the saved ones as saved. */
+export function drawnNoteTold(lines: readonly string[]): boolean {
+  const drawn = lines.filter((line) => line.startsWith('- text "'));
+  const saved = lines.filter((line) => line.startsWith('- paragraph "'));
+  return (
+    drawn.length > 0 &&
+    saved.length > 0 &&
+    drawn.every((line) =>
+      ["as the card's own script drew it", `beside the picture "${DRAWN_PICTURE}"`, `in the part "${DRAWN_PART}"`].every((words) => line.includes(words)),
+    ) &&
+    saved.every((line) => !line.includes("script") && !line.includes("not found"))
+  );
+}
+
 /** INF-3296: seeds the two cards of the `cards-notes` phone journey part, and answers the words it presses. */
 export async function seedNoteCards(core: Core) {
   await clearPhoneCards(core);
@@ -27,7 +61,7 @@ export async function seedNoteCards(core: Core) {
   const id = core.services.supervisor.addFirstmateCard({
     id: "phone-notes",
     title,
-    body: `<p>${part}</p><p>${words}</p><ul><li>The notes for the release are ready.</li><li>Nothing else waits.</li></ul><div class="inf-panel"><div class="inf-row"><span><strong>${row}</strong></span><span class="inf-mono">4</span></div></div><details><summary>${fold}</summary><p>They share one test line.</p></details>`,
+    body: `<p>${part}</p>${drawnByScript(words)}<ul><li>The notes for the release are ready.</li><li>Nothing else waits.</li></ul><div class="inf-panel"><div class="inf-row"><span><strong>${row}</strong></span><span class="inf-mono">4</span></div></div><details><summary>${fold}</summary><p>They share one test line.</p></details>`,
     actions: [
       { id: "wait", label: "Wait for Thursday", default: true },
       { id: "now", label: "Release today" },

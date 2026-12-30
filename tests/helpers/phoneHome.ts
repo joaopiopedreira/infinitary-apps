@@ -90,7 +90,7 @@ import { LAUNCH_HOME_NAME, phoneLaunchWorld, prepareLaunchHome } from "./phoneLa
 import { raiseMoveCard, showMoveCardPast } from "./phoneMoveCard";
 import { phoneMoveReachControls } from "./phoneMoveReach";
 import { phoneNewCards } from "./phoneNewCards";
-import { seedNoteCards } from "./phoneNotesFixture";
+import { drawnNoteTold, noteLinesServed, seedNoteCards } from "./phoneNotesFixture";
 import { phonePanelControls } from "./phonePanels";
 import { projectFilterCommand } from "./phoneProjectFilter";
 import { pointSenderAtRelay, startPhonePushRelay } from "./phonePushRelay";
@@ -1887,9 +1887,14 @@ export async function startPhoneHome(
           await connection.settled();
           result = { ok: true };
           break;
-        case "GET note-thread":
+        case "GET note-thread": {
+          await until(() => noteLinesServed(provider.requestBodies()).length >= 2);
+          const told = noteLinesServed(provider.requestBodies());
+          console.log(`Notes the model was told:\n${told.join("\n")}`);
+          if (!drawnNoteTold(told)) throw new Error(`A note lost its place: ${told.join(" | ")}`);
           result = { messages: core.services.supervisor.cards.thread(cardIDs.notes).messages };
           break;
+        }
         // INF-1524: a card that arrives while the merge card is read, which Home counts beside the pager.
         case "POST merge-news":
           cardIDs.news = core.services.supervisor.addFirstmateCard({

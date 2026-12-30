@@ -141,7 +141,7 @@ export const PHONE_PARTS = [
   // INF-3124: a thread read from its start keeps its place as new lines arrive.
   { name: "cards-place", test: "testThreadKeepsItsPlace", photos: false },
   // INF-3296: notes on a card's parts and selected words, queued and sent as one reply.
-  { name: "cards-notes", test: "testCardNotes", photos: false },
+  { name: "cards-notes", test: "testCardNotes", photos: false, devices: ["ipad"], why: "this check-only run reads what a note from the iPad tells the first mate" },
   // INF-3881: a card's map opens live in a cover of its own; a finger on the map in the card scrolls the card.
   { name: "cards-diagram", test: "testCardDiagramCover", photos: false },
   // INF-4239 piece 4: an ask to keep a secret, typed into the phone's masked field and kept in Secrets.
