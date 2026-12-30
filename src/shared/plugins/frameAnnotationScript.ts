@@ -114,9 +114,9 @@ export const FRAME_ANNOTATION_SCRIPT = `
     if (el.tagName !== 'TR') return annotationTexts(el).map(function(node) { return node.data; }).join('');
     return Array.from(el.cells, function(cell) { return annotationWords(cell).replace(/\\s+/g, ' ').trim(); }).filter(Boolean).join(' \\u00b7 ');
   }
-  // keys: picked by keys in visual mode, so the host gives focus back to the words after Queue. shown: where the
-  // selection is, when the note takes other words than those selected.
-  function pickAnnotation(el, span, focusComment, keys, shown) {
+  // keys: picked by keys in visual mode, so the host gives focus back to the words after Queue. words: a selection's
+  // own, when the app's are among them, which the note leaves out. shown: where the selection is, when it holds no others.
+  function pickAnnotation(el, span, focusComment, keys, words, shown) {
     if (!el) return;
     var range = span ? annotationRange(el, span) : null;
     if (span && !range) return;
@@ -130,7 +130,9 @@ export const FRAME_ANNOTATION_SCRIPT = `
     var drawn = pieces.length ? drawnAround(pieces[0].node, pieces[0].from, el, range.getBoundingClientRect(), drawnClean(text)) : drawnAround(el, 0, el, rect, '');
     if (drawn) note.drawn = drawn;
     annotation.current = note; paintAnnotations();
-    post({ type: 'annotate', document: documentId, target: note, focus: focusComment !== false, keys: keys === true, box: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right } });
+    var message = { type: 'annotate', document: documentId, target: note, focus: focusComment !== false, keys: keys === true, box: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right } };
+    if (words) message.selected = words.slice(0,240);
+    post(message);
   }
   document.addEventListener('pointermove', function(event) {
     // A picked part stays lit while its note editor is open; a click on another part still picks it.
@@ -173,10 +175,13 @@ export const FRAME_ANNOTATION_SCRIPT = `
     // The note runs from the first word to the last: three presses on a paragraph end the selection in the next
     // block without taking a word of it, and Select all starts and ends on the body rather than in its words.
     var range = selection.getRangeAt(0), pieces = annotationPicked(range), around = null, el, span;
-    if (!pieces.length && selection.toString().trim()) {
+    var added = Array.from(document.querySelectorAll('${APP_WORDS}')).find(function(node) { return range.intersectsNode(node); });
+    var words = added ? selection.toString().trim() : '';
+    if (!pieces.length && words) {
       // Only words the app added are selected, and neither side counts those: the note takes the card's own around them.
-      var added = Array.from(document.querySelectorAll('${APP_WORDS}')).find(function(node) { return range.intersectsNode(node); });
-      around = el = added ? annotationWordsPart(added) : null;
+      // The line counting a question's votes comes after it, so its note is the question's, as Say why's is (frameVoteScript.ts).
+      var asked = added.matches('[data-inf-vote-under]') && added.previousElementSibling;
+      around = el = asked && asked.matches('[data-inf-target],[data-inf-words]') ? asked : annotationWordsPart(added);
       if (around) { var own = document.createRange(); own.selectNodeContents(around); pieces = annotationPicked(own); }
     }
     if (pieces.length) {
@@ -189,7 +194,7 @@ export const FRAME_ANNOTATION_SCRIPT = `
     }
     if (!el) return false;
     annotation.offered = focusComment !== true;
-    pickAnnotation(el, span, focusComment === true, keys, around && range);
+    pickAnnotation(el, span, focusComment === true, keys, words, around && range);
     return true;
   }
   document.addEventListener('pointerup', function() { selectedAnnotation(); });

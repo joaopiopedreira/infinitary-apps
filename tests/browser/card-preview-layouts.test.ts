@@ -2,10 +2,12 @@ import { FRAME_BRIDGE_VERSION, FRAME_DEMO_SOURCE } from "@shared/plugins/bridge"
 import { frameCsp } from "@shared/plugins/containment";
 import { guardFrameScripts } from "@shared/plugins/frameBodyGuard";
 import { buildFrameDocument } from "@shared/plugins/frameDocument";
+import { FRAME_VOTE_AUTHOR_SCRIPT } from "@shared/plugins/frameVoteScript";
 import { expect, test } from "vitest";
 import { commands } from "vitest/browser";
 import { sha256Pin } from "../../ios/Infinitary/CardRuntime/sha256";
 import { cardBodyMarkup, cardStylesheet } from "../../src/renderer/src/cards/prototypeSrcdoc";
+import { authorVoteState } from "../../src/renderer/src/cards/share/authorVotes";
 import { type CardNote, type NoteDrawn, pointedAtLines } from "../../src/shared/cardNotes";
 import { withNoteWhere } from "../../src/shared/cardNoteWhere";
 import { cardNoteParts } from "../../src/shared/cardParts";
@@ -33,6 +35,7 @@ type Heard = {
   document?: string;
   target?: Target;
   box?: { top: number };
+  selected?: string;
   index?: number;
   pictures?: { alt: string; part?: number; of?: number; drawn?: NoteDrawn }[];
 };
@@ -41,8 +44,12 @@ function inFrame<T, A>(read: (argument: A) => T, argument: A): Promise<Awaited<T
   return commands.evaluateInFrame(FRAME, read.toString(), argument) as Promise<Awaited<T>>;
 }
 
-/** Draws `body`, with Point at on when `pointing`, and answers what its frame posts. */
-async function mounted(body: string, pointing = false): Promise<Heard[]> {
+/** Draws `body`, with Point at on when `pointing` and the counts of a shared card's `votes`, and answers what its frame posts. */
+async function mounted(
+  body: string,
+  pointing = false,
+  votes?: ReturnType<typeof authorVoteState>,
+): Promise<Heard[]> {
   const heard: Heard[] = [];
   const frame = document.createElement("iframe");
   frame.name = FRAME;
@@ -51,7 +58,8 @@ async function mounted(body: string, pointing = false): Promise<Heard[]> {
   frame.style.cssText = "width:800px;height:900px;border:0";
   const { html, scripts } = guardFrameScripts(cardBodyMarkup(body).html);
   frame.srcdoc = buildFrameDocument({
-    csp: frameCsp(scripts.map(sha256Pin)),
+    csp: frameCsp([...scripts, FRAME_VOTE_AUTHOR_SCRIPT].map(sha256Pin)),
+    ...(votes ? { script: FRAME_VOTE_AUTHOR_SCRIPT } : {}),
     theme: "dark",
     style: cardStylesheet(),
     html,
@@ -68,6 +76,7 @@ async function mounted(body: string, pointing = false): Promise<Heard[]> {
       post({ type: "initialize", document: data.document });
       post({ type: "form", fill: [], readOnly: false });
       post({ type: "annotation", document: data.document, mode: pointing, queued: [] });
+      if (votes) frame.contentWindow?.postMessage(votes, "*");
       done();
     });
   });
@@ -266,15 +275,47 @@ test("only the app's own line under a select, selected, takes the note on the qu
   expect(await selected(named, heard, "[data-inf-recommendation]")).toBe(
     `- text "Which day?", under question "Which day?", the captain wrote: "keep this"`,
   );
-  // Copy and Annotate are offered at the line selected, not at the question's words.
-  expect(heard.find(({ type }) => type === "annotate")?.box?.top).toBe(
+  // Copy and Annotate are offered at the line selected, not at the question's words, and Copy takes the line.
+  const offered = heard.find(({ type }) => type === "annotate");
+  expect(offered?.box?.top).toBe(
     await inFrame(() => getSelection()?.getRangeAt(0).getBoundingClientRect().top, null),
+  );
+  expect(offered?.selected).toBe("Default: Friday");
+  // The card's own words are quoted as they are, so nothing more is sent for them; with the line, both are.
+  await selected(named, heard, "legend");
+  expect(heard.find(({ type }) => type === "annotate")).not.toHaveProperty("selected");
+  await selected(named, heard, "fieldset");
+  expect(heard.find(({ type }) => type === "annotate")?.selected).toMatch(
+    /^Which day\?\s[\s\S]*Default: Friday$/,
   );
   // A question with no words of its own to select is noted whole.
   const wordless = asked(' aria-label="Which day?">');
   heard = await mounted(wordless);
   expect(await selected(wordless, heard, "[data-inf-recommendation]")).toBe(
     `- question "ThursdayFriday", body line 1, under question "Which day?", the captain wrote: "keep this"`,
+  );
+});
+
+test("the line counting a question's votes, selected, takes the note on that question, never on the whole card", async () => {
+  const body = `<p>Thursday is quiet in the shop.</p><fieldset><legend>Which day?</legend><label><input type="radio" name="day" value="thu"> Thursday</label></fieldset><p>It can wait.</p>`;
+  const heard = await mounted(
+    body,
+    false,
+    authorVoteState({
+      questions: [
+        {
+          name: "day",
+          many: false,
+          options: [{ value: "thu", label: "Thursday", count: 2, voters: [] }],
+        },
+      ],
+    }),
+  );
+  await expect
+    .poll(() => inFrame(() => document.querySelector("[data-inf-vote-under]")?.textContent, null))
+    .toBe("2 votes from the link");
+  expect(await selected(body, heard, "[data-inf-vote-under]")).toBe(
+    `- text "Which day? Thursday", in "Which day?", under question "Which day?", the captain wrote: "keep this"`,
   );
 });
 

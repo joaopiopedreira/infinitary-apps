@@ -442,6 +442,8 @@ export const frameMessageSchema = z.discriminatedUnion("type", [
     focus: z.boolean(),
     /** Picked by keys in visual mode: after Queue, focus goes back to the words, not Point at. */
     keys: z.boolean().optional(),
+    /** The words selected, when the app's own lines are among them: the note quotes only the card's. No note keeps these. */
+    selected: z.string().min(1).max(240).optional(),
   }),
   z.object({ fm: fmMarker, type: z.literal("point-exit"), document: z.string() }),
   /** Visual mode ended in the frame (docs/keyboard.md, "Selecting words by keys"). */
@@ -703,6 +705,13 @@ export const frameMessageSchema = z.discriminatedUnion("type", [
   }),
 ]);
 export type FrameMessage = z.infer<typeof frameMessageSchema>;
+
+/** The words a report's pick was made by selecting, for Copy and Hide selected words; undefined for a part pressed. */
+export function selectedWords(
+  report: Extract<FrameMessage, { type: "annotate" }>,
+): string | undefined {
+  return report.selected ?? (report.target.span && report.target.excerpt);
+}
 
 /**
  * Why the host refused a request, in a closed vocabulary the template can

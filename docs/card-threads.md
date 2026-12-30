@@ -1041,6 +1041,9 @@ such as the Recommended line under a select,
 take it on the card's own words in the part around them,
 since the saved body holds none of the app's (`APP_WORDS`,
 `src/shared/plugins/frameAnnotationScript.ts`).
+The line counting a shared card's votes takes it on the question it follows, as Say why does.
+Copy, and the Share panel's Hide selected words, still take the words selected (`selectedWords`,
+`src/shared/plugins/bridge.ts`).
 Words that no single block or part holds take it on the whole body.
 Those blocks hold selected words only: Point at, ⇧V and the revision bars know the parts alone.
 A note runs from the selection's first word to its last, whatever empty edge the selection itself has.
@@ -1171,5 +1174,7 @@ in the phones' card page.
 `tests/browser/card-preview-layouts.test.ts` draws cards in a frame of their own for the layouts where a neighbour could be named by mistake,
 a preview longer than the quote,
 and the words the app adds.
+`tests/browser/phone-card-app-line.test.ts` asks for a note on one of the app's own lines from the phones' card page,
+and `tests/share-page/page.spec.ts` copies one from a shared card's page.
 `tests/browser/card-picture-marks.test.tsx` marks a drawing by keys in the real viewer, marks over the note being written, opens the viewer from the queued note, reads the note of a replaced picture, and reads the pictures a reply carries: one per marked picture, at its own size, with its marks drawn in.
 A journey in `tests/e2e/card-annotations.spec.ts` marks a card's picture by pointer and its drawing by keys, and reads the crewmate's side: each numbered place and one picture per marked picture.
