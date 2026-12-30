@@ -1101,6 +1101,7 @@ The page's own script could write any of those words, so each is bounded again, 
 A wrong place is worse than none, since nobody asks about it,
 so the frame names only what is surely the pick's own:
 a caption whose picture has no name, or its caption's words as its name, is not told as beside the next picture,
+a caption that wraps, as many do on a phone, is measured as a whole, so a word in its last row still names its own picture,
 a heading that shares its box with other words hides every earlier heading of its level,
 and a part, a group and a drawing go by their own caption, legend and title, never by those of one inside them.
 A whole preview is found in the saved body by its first words, as many as a note quotes, however much its script drew after them,

@@ -125,9 +125,7 @@ export const FRAME_ANNOTATION_SCRIPT = `
     var text = range ? pieces.map(function(piece) { return piece.node.data.slice(piece.from, piece.to); }).join('') : annotationWords(el) || el.getAttribute('alt') || el.getAttribute('aria-label') || 'Picture';
     var note = { start: annotationStart(el), kind: span ? 'text' : ({P:'paragraph',PRE:'code',BLOCKQUOTE:'quote',LI:'list item',DT:'list item',DD:'list item',TR:'table row',FIGURE:'figure',IMG:'picture',PICTURE:'picture',SVG:'drawing',CANVAS:'drawing',FIELDSET:'question',LABEL:'question',H1:'heading',H2:'heading',H3:'heading',H4:'heading',H5:'heading',H6:'heading'})[el.tagName] || 'question', excerpt: text.slice(0,240) };
     if (span) note.span = span;
-    // The range starts where the text before the words ends, so its box takes in a picture drawn between the two.
-    if (pieces.length) range.setStart(pieces[0].node, pieces[0].from);
-    var drawn = pieces.length ? drawnAround(pieces[0].node, pieces[0].from, el, range.getBoundingClientRect(), drawnClean(text)) : drawnAround(el, 0, el, rect, '');
+    var drawn = pieces.length ? drawnAround(pieces[0].node, pieces[0].from, el, drawnClean(text)) : drawnAround(el, 0, el, '');
     if (drawn) note.drawn = drawn;
     annotation.current = note; paintAnnotations();
     var message = { type: 'annotate', document: documentId, target: note, focus: focusComment !== false, keys: keys === true, box: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right } };

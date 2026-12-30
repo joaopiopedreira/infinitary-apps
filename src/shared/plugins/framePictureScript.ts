@@ -54,7 +54,7 @@ export const FRAME_PICTURE_SCRIPT = `  var STRIP_SHOWN = ${PICTURE_STRIP_SHOWN};
     var start = holder ? holder.getAttribute("data-inf-target") : null;
     if (start === null || !/^\\d+$/.test(start)) return picture;
     picture.part = Number(start);
-    var drawn = drawnAround(element, 0, holder, element.getBoundingClientRect(), drawnClean(picture.alt));
+    var drawn = drawnAround(element, 0, holder, drawnClean(picture.alt));
     if (drawn) picture.drawn = drawn;
     if (holder !== element) {
       var of = partPictures(holder).indexOf(element);

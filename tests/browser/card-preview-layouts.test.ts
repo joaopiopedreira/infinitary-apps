@@ -202,6 +202,23 @@ test("words on a control, beside one and in a question a preview drew say so", a
   );
 });
 
+test("a caption in rows is told beside its own picture from its last one, never beside the next picture", async () => {
+  // Each last row is over 24 pixels from its own picture. The first caption is a block of its own; the other two are
+  // bare words between pictures, and the last has a block right under it, on the next picture.
+  const picture = (time: string, apart: number) =>
+    `<img alt="The harbour at ${time}" width="140" height="60" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=" style="display:inline;margin-top:${apart}px">`;
+  const words = (time: string) =>
+    `The harbour as the ferry shows it to everyone who comes in <b data-at="${time}">at ${time}</b>`;
+  const body = `<h3>${PREVIEW_HEADING}</h3><figure aria-label="${LAYOUTS_NAME}"><div id="out"></div></figure><script>
+document.getElementById("out").innerHTML = '<div style="width:140px">${picture("dawn", 0)}<p style="margin:0">${words("dawn")}</p>${picture("noon", 16)}<br>${words("noon")}<br>${picture("night", 16)}<br>${words("night")}<div>Painted in May</div>${picture("sea", 0)}</div>';
+</script>`;
+  const heard = await mounted(body);
+  for (const time of ["dawn", "noon", "night"])
+    expect(await selected(body, heard, `[data-at=${time}]`)).toContain(
+      `beside the picture "The harbour at ${time}", under heading`,
+    );
+});
+
 test("a control is named by the bare words before it, never by a mark between two or an earlier line", async () => {
   const body = `<h3>${PREVIEW_HEADING}</h3><figure aria-label="${LAYOUTS_NAME}"><div id="out"></div></figure><script>
 document.getElementById("out").innerHTML = '<p>In the store now.</p><div>Device <button type="button">Tablet</button> | <button type="button" aria-pressed="true">Phone</button></div><p style="margin-top:40px">Fits <b id="fits">every width</b></p>';

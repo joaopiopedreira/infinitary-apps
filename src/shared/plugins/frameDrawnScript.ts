@@ -1,8 +1,8 @@
 import { NOTE_SETTINGS_MAX, NOTE_WHERE_PHRASE_MAX } from "../cardNotes";
 
 /**
- * How near a picture or control sits to picked words to be named beside them, in CSS pixels: a caption's distance
- * from its picture.
+ * How near a picture or control sits to the picked words' whole line to be named beside them, in CSS pixels: a
+ * caption's distance from its picture.
  */
 const BESIDE_PX = 24;
 
@@ -59,10 +59,28 @@ export const FRAME_DRAWN_SCRIPT = `
     var x = Math.max(0, a.left - b.right, b.left - a.right), y = Math.max(0, a.top - b.bottom, b.top - a.bottom);
     return Math.sqrt(x * x + y * y);
   }
-  // The picture or control nearest the words, in the smallest box that shows a picture or has a control in reach. That
-  // box is the words' own even when it names nothing new, such as a banner with no name or its caption's: the next
-  // box out holds a neighbour's.
-  function drawnBeside(from, rect, said) {
+  // Where the whole line the words are in stands. A caption that wraps is as near its picture from its last row as from
+  // its first, though a word there can be nearer the next caption's. A picture, a control or a block ends the line.
+  function drawnLineBox(from) {
+    var block = drawnBlock(from.parentElement), line = document.createRange();
+    line.selectNode(from);
+    ['previousNode', 'nextNode'].forEach(function(step) {
+      var walk = document.createTreeWalker(block, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT), node;
+      walk.currentNode = from;
+      while ((node = walk[step]())) {
+        if (node.contains(from)) continue;
+        var text = node.nodeType === 3, el = text ? node.parentElement : node, thing = el.closest('img,svg,canvas,' + DRAWN_CONTROL);
+        if ((thing && !thing.contains(from)) || drawnBlock(el) !== block) break;
+        if (text && step === 'nextNode') line.setEndAfter(node); else if (text) line.setStartBefore(node);
+      }
+    });
+    return line.getBoundingClientRect();
+  }
+  // The picture or control nearest the words' line, in the smallest box that shows a picture or has a control in
+  // reach. That box is the words' own even when it names nothing new, such as a banner with no name or its caption's:
+  // the next box out holds a neighbour's.
+  function drawnBeside(from, said) {
+    var rect = from.nodeType === 3 ? drawnLineBox(from) : from.getBoundingClientRect();
     for (var box = from.parentElement; box; box = box.parentElement) {
       var nearest = null, gap = ${BESIDE_PX}, tied = false, shows = false;
       box.querySelectorAll('img,svg,canvas,' + DRAWN_CONTROL).forEach(function(el) {
@@ -144,7 +162,7 @@ export const FRAME_DRAWN_SCRIPT = `
     return '';
   }
   // from: the picked words' first text node, a picture, or the picked part itself.
-  function drawnAround(from, offset, part, rect, picked) {
+  function drawnAround(from, offset, part, picked) {
     if (!document.body.querySelector('script')) return undefined;
     var words = from.nodeType === 3, el = words ? from.parentElement : from, around = {}, line = '';
     if (words || el !== part) {
@@ -156,7 +174,7 @@ export const FRAME_DRAWN_SCRIPT = `
         if (said.words && said.words !== picked) line = drawnLine(said);
         if (line || others.length || (!words && said.words)) break;
       }
-      var control = el.closest(DRAWN_CONTROL), group = el.closest(DRAWN_GROUP), beside = words || !line ? drawnBeside(from, rect, line || picked) : null;
+      var control = el.closest(DRAWN_CONTROL), group = el.closest(DRAWN_GROUP), beside = words || !line ? drawnBeside(from, line || picked) : null;
       if (control) around.on = drawnCut(drawnName(control));
       if (beside) around[beside.picture ? 'picture' : 'control'] = drawnCut(beside.name);
       if (group) around.question = drawnCut(drawnGroup(group));
