@@ -319,7 +319,10 @@ test.describe("direction at the merge offer", () => {
       direction: { id: "d-meter", revision: 1 },
     });
     const frame = cardBody(launched.page, MOCK_AUTONOMY_CARD_TITLE(HELD_TITLE));
-    await expect(frame.locator(`[${MERGE_LINE_MARK}]`)).toContainText(DIRECTION);
+    // INF-17125, the captain: "just render the direction as a link", "never need to render the full content as text".
+    const line = frame.locator(`[${MERGE_LINE_MARK}]`);
+    await expect(line).toContainText("Under your direction d:d-meter.");
+    await expect(line).not.toContainText(DIRECTION);
     await launched.page.screenshot({ path: test.info().outputPath("merge-under-direction.png") });
   });
 });
