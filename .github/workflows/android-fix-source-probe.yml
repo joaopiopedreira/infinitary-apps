@@ -1,0 +1,125 @@
+name: Android fix source probe
+# Throwaway. No environment, no secret, no upload: it runs the release's own steps with the run's own token.
+on:
+  push:
+    branches: [tmp/android-fix-source-probe]
+permissions:
+  contents: read
+jobs:
+  check-source:
+    name: Probe · Read and check a fix's source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - id: history
+        name: Check out main's history, the android-v tags and the fix's source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        timeout-minutes: 10
+        with: 
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Refuse a source holding a change that is neither in the starting build nor on main
+        env:
+          SOURCE: 337aa8c4197769eafec54dc2a119a949bd1fb5bc
+          ANDROID_VERSION: 9.9.9
+        run: GITHUB_SHA=80fc388efecb3701b57df46b35603885c48a28dc node scripts/android-fix-source.ts check
+      - name: GitHub refuses the Android checks of a start without older_android
+        env:
+          SOURCE: 337aa8c4197769eafec54dc2a119a949bd1fb5bc
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if node scripts/android-fix-source.ts lane > said.txt 2>&1; then cat said.txt; exit 1; fi
+          cat said.txt
+          grep -q 'GitHub started no Android checks' said.txt
+    permissions:
+      contents: read
+      actions: write
+  signing-steps:
+    name: Probe · The signing job's changed steps, no key (${{ matrix.kind }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - kind: a source for a fix
+            source: 337aa8c4197769eafec54dc2a119a949bd1fb5bc
+            ref: 337aa8c4197769eafec54dc2a119a949bd1fb5bc
+          - kind: an ordinary upload
+            source: ''
+            ref: 80fc388efecb3701b57df46b35603885c48a28dc
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - id: tooling
+        name: Check out the release's own scripts
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        timeout-minutes: 5
+        with: 
+          ref: ${{ github.sha }}
+          path: .release-tooling
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            scripts/
+            packaging/*.json
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Refuse an upload rerun before laying out the key
+        env:
+          MOVE: none
+          SOURCE: ${{ matrix.source }}
+          ANDROID_VERSION: 9.9.9
+          REF: ${{ matrix.ref }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$REF"
+          ask() { GITHUB_REF=refs/heads/main GITHUB_EVENT_NAME=workflow_dispatch GITHUB_SHA=80fc388efecb3701b57df46b35603885c48a28dc GITHUB_OUTPUT= node .release-tooling/scripts/android-release.ts resolve; }
+          if [[ "$GITHUB_RUN_ATTEMPT" == 1 ]]; then
+            ask | tee said.txt
+            grep -qx "source_commit=$REF" said.txt
+          else
+            if ask > said.txt 2>&1; then cat said.txt; exit 1; fi
+            cat said.txt
+            grep -q 'cannot be rerun' said.txt
+          fi
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Refuse an unsigned bundle
+        run: |
+          mkdir -p b/base/manifest b/BUNDLE-METADATA/com.android.tools.build.profiles b/BUNDLE-METADATA/com.android.tools.build.obfuscation
+          touch b/base/manifest/AndroidManifest.xml b/BUNDLE-METADATA/com.android.tools.build.profiles/baseline.prof b/BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map
+          (cd b && zip -qr ../unsigned.aab .)
+          if node .release-tooling/scripts/android-release.ts check-bundle unsigned.aab > said.txt 2>&1; then cat said.txt; exit 1; fi
+          cat said.txt
+          grep -qx 'The bundle is not signed with an upload key that jarsigner verifies.' said.txt
+  lane:
+    name: Probe · Start, follow and reuse a source's Android checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Run the source's own Android checks and wait for them
+        env:
+          SOURCE: 80fc388efecb3701b57df46b35603885c48a28dc
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/android-fix-source.ts lane
