@@ -1999,7 +1999,7 @@ A tier's job then runs `scripts/android-emulator.ts`, which makes its AVD with a
 After the journeys, whatever they ended with, `scripts/android-emulator-stop.ts` stops the emulator within a limit: the action's step lasts until the emulator and the programs it starts, `crashpad_handler` and `netsimd`, have exited, since they hold open the output the action reads, and the action's own stop asks once and waits for them with no limit.
 So the stop asks the same way (`adb emu kill`), waits a minute, then kills every program still running from the SDK's `emulator` folder and logs which, and the step keeps the journeys' result; an emulator that answers its kill and never exits would otherwise hold the job to its 45-minute limit.
 A part's `devices` and `why` in `ANDROID_PARTS` name the tiers it also runs on, and `onlyOn` makes a part run on its devices alone: the tablet runs the parts whose iPhone parts run on an iPad, `scene-tier` runs on every tier, and `fold` and `fold-control` on the foldable.
-A `parts: play-listing` request instead runs `android-play-pictures.yml` on hosted Ubuntu, capturing the localized sample in Google's Play profiles.
+A `parts: play-listing` request instead runs `android-play-pictures.yml` on hosted Ubuntu, capturing the app in each listing language in Google's Play profiles.
 It makes no Play edit and keeps the checked listing as an artifact (`packaging/play-store/README.md`).
 `dealAndroidJobs` deals each shape's parts into jobs of their own, and `scripts/android-part-times.json` holds each part's median per shape, a part with none on a shape taking its `compact` time.
 UiAutomator's `waitForIdle` waits for accessibility events to end, but Compose sends none while UiAutomator is the only listener.

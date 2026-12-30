@@ -16,6 +16,7 @@ import com.getinfinitary.app.journeys.tapWhenStill
 import com.getinfinitary.kit.HomeControl
 import java.io.File
 import java.net.URL
+import java.util.regex.Pattern
 import kotlin.math.abs
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -124,11 +125,12 @@ class PlayListingCapture : TalkJourney() {
         val said = card("rigor")
         val foot = By.text(said.getString("foot"))
         reveal(foot, "the card's map")
-        // The map stands under its line, so the card moves on until that line is near its top.
+        // The map stands under its line, so the card moves on until the line stands a third
+        // of the way down, with the end of the proof above it.
         val above = withLatest("the line over the map", find = { shown(foot, "the line over the map") }) { it.visibleBounds.top }
         cardScroller()?.let { card ->
             val window = card.visibleBounds
-            val share = (above - window.top).toFloat() / window.height() - 0.06f
+            val share = (above - window.top).toFloat() / window.height() - 0.32f
             if (share > 0.05f) card.scroll(Direction.DOWN, share.coerceAtMost(1f))
         }
         CardNodes.awaitSettled()
@@ -209,6 +211,7 @@ class PlayListingCapture : TalkJourney() {
         // The keyboard a typed link raised is down before any picture.
         keyboardDownIfUp()
         statusBar()
+        taskbarAway()
         CardNodes.awaitSettled()
         front.await()
         val image = screen()
@@ -239,6 +242,16 @@ class PlayListingCapture : TalkJourney() {
             if (set) return
         }
         error("The status bar never showed the pictures' time\n${dump()}")
+    }
+
+    /** Android's taskbar comes up over a wide display's app and stays while a test drives it; a touch outside sends it away. */
+    private fun taskbarAway() {
+        val bar = By.res(Pattern.compile(".*:id/taskbar_view"))
+        if (!device.hasObject(bar)) return
+        // A wide layout's top row is empty between its buttons.
+        val row = withLatest("the Settings button", find = { shown(By.res("settings-button"), "the Settings button") }) { it.visibleBounds.centerY() }
+        device.click(device.displayWidth / 2, row)
+        assertTrue("The taskbar stayed over the app\n${dump()}", front.holds(15_000) { !device.hasObject(bar) })
     }
 
     private fun screen(): Bitmap {

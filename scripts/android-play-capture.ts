@@ -63,21 +63,6 @@ export async function finishBoot(
   throw new Error(`The emulator did not finish booting within ${limitMs / 1000} s`);
 }
 
-/** Restarts the emulator and waits out the new boot, which the kernel's own id of each boot tells from the old one. */
-export async function restart(link: AdbLink, pause: (ms: number) => Promise<unknown> = sleep, limitMs = BOOT_MS): Promise<void> {
-  const boot = ["shell", "cat /proc/sys/kernel/random/boot_id"];
-  const before = (await throughDrop(link, boot)).stdout.trim();
-  const until = link.now() + limitMs;
-  await link.run(["reboot"], 30_000);
-  for (;;) {
-    const now = await link.run(boot, 30_000);
-    if (now.status === 0 && now.stdout.trim() !== before) break;
-    if (link.now() >= until) throw new Error(`The emulator did not restart within ${limitMs / 1000} s`);
-    await pause(2000);
-  }
-  await finishBoot(link, pause, limitMs);
-}
-
 /** The emulator's processor time since it started, in ticks: all of it, and the idle part, which includes waits on its disk. */
 async function processorTime(link: AdbLink): Promise<{ all: number; idle: number }> {
   const read = (await throughDrop(link, ["shell", "head -n 1 /proc/stat"])).stdout;
@@ -324,11 +309,6 @@ async function main() {
     const link = adbLink(watch);
     const shell = (command: string) => throughDrop(link, ["shell", command]);
     try {
-      if (profile === "medium_tablet") {
-        // Desktop windowing draws its own handle over the top of every app on a tablet, and Android reads this once a boot.
-        await shell("settings put global override_desktop_mode_features 0");
-        await restart(link);
-      }
       // The emulator's own log buffers hold a few minutes; a failure in a sweep's last language still reads from its boot.
       await throughDrop(link, ["logcat", "-G", "16M"]);
       // A locale sweep can outlast the emulator's idle screen timeout between fold postures.

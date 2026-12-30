@@ -18,6 +18,7 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import com.getinfinitary.app.CardAlerts
 import com.getinfinitary.kit.HomeControl
+import com.getinfinitary.kit.PhoneMessages
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -169,8 +170,9 @@ abstract class Journey {
             val field = requireVisible(By.clazz("android.widget.EditText"), "the paste field")
             field.text = link
             // The keyboard can cover the sheet's Continue on a small screen, so Back puts it away first.
-            if (!exists(By.text("Continue"))) device.pressBack()
-            tap(By.text("Continue"))
+            val next = By.text(PhoneMessages.`phoneCommonContinue`())
+            if (!exists(next)) device.pressBack()
+            tap(next)
         } else {
             device.executeShellCommand("am start -W -a android.intent.action.VIEW -d '$link' $PACKAGE")
         }
