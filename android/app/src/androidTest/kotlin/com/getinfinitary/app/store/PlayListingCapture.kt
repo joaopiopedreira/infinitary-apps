@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Point
 import android.os.ParcelFileDescriptor
+import android.view.View
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
@@ -53,6 +55,8 @@ class PlayListingCapture : TalkJourney() {
         front.await()
         assertEquals(argument("catalogLanguage"), instrumentation.targetContext.getString(R.string.catalog_language))
         if (shape == "phone") photo("close")
+        // On a wide display the taskbar can lie over the paste sheet's Continue.
+        taskbarAway()
         join()
         front.await()
         when (shape) {
@@ -167,8 +171,18 @@ class PlayListingCapture : TalkJourney() {
             drag(dx)
         }
         val shift = scene.centerX() - shown(social, "the Linux computer's crewmate").visibleBounds.centerX()
-        if (abs(shift) > scene.width() / 6) drag(shift)
-        withLatest("the Linux computer's crewmate", find = { shown(social, "the Linux computer's crewmate") }) { it.tapWhenStill() }
+        // In a right-to-left language the scene draws a crewmate where it does in any other, but accessibility reads its
+        // place mirrored, so the drag goes the other way and the press is accessibility's own, which needs no place.
+        val mirrored = instrumentation.targetContext.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        if (abs(shift) > scene.width() / 6) drag(if (mirrored) -shift else shift)
+        assertTrue("The Linux computer's crewmate never took a press\n${dump()}", front.holds(STAGE_MS) {
+            var crewmate: AccessibilityNodeInfo? = null
+            eachNode { node ->
+                if (node.viewIdResourceName == "crew-task-launch-social") crewmate = node
+                crewmate == null
+            }
+            crewmate?.tapWhenStill() == true
+        })
         shown(By.res("crew-summary-model"), "the crewmate's summary with its model")
     }
 
@@ -176,10 +190,10 @@ class PlayListingCapture : TalkJourney() {
     private fun card(stage: String): JSONObject {
         val said = stage(stage)
         val title = said.getString("title")
-        shown(By.res("card-title").text(title), "the card titled $title")
         val body = said.getString("body")
         assertTrue("The card's body is on the page: $body\n${dump()}", front.holds(STAGE_MS) { allWords().any { body in it.first } })
-        waitForShownBodyRevealed()
+        // A card a little taller than its view can open scrolled past its title.
+        reveal(By.res("card-title").text(title), "the card titled $title")
         return said
     }
 
@@ -248,9 +262,9 @@ class PlayListingCapture : TalkJourney() {
     private fun taskbarAway() {
         val bar = By.res(Pattern.compile(".*:id/taskbar_view"))
         if (!device.hasObject(bar)) return
-        // A wide layout's top row is empty between its buttons.
-        val row = withLatest("the Settings button", find = { shown(By.res("settings-button"), "the Settings button") }) { it.visibleBounds.centerY() }
-        device.click(device.displayWidth / 2, row)
+        // A wide layout's top row is empty between its buttons, and so is the join screen's top.
+        val row = runCatching { device.findObject(By.res("settings-button"))?.visibleBounds?.centerY() }.getOrNull() ?: (device.displayHeight / 12)
+        device.tapWhenStill(device.displayWidth / 2, row)
         assertTrue("The taskbar stayed over the app\n${dump()}", front.holds(15_000) { !device.hasObject(bar) })
     }
 

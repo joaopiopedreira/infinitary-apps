@@ -19,7 +19,8 @@ SystemUI forgets that each time it starts, and a hosted emulator can end it duri
 Each of Google's four emulator profiles is captured in three jobs, each with a third of the languages (`shareOf`).
 The phone draws at 1080 by 1920 and the tablet at 2560 by 1440.
 The white bar at the top of a tablet picture is Android's own window handle, which every app on a tablet has.
-A wide display's taskbar can come up over the app, so the test taps it away before a picture.
+A wide display's taskbar can come up over the app, so the test taps it away before it joins and before a picture.
+In a right-to-left language accessibility reads the crew scene's places mirrored, so the test drags the scene the other way and presses a crewmate through accessibility.
 
 ## The phone pictures
 
