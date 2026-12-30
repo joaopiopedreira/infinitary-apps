@@ -676,33 +676,34 @@ async function buildServices(
     dir: (taskId) => crewmateCardPicturesDir(paths, taskId),
     ...(host.mediaProbe ? { probe: host.mediaProbe } : {}),
   });
-  const { workflowEvidence, batches, changeDelivery, githubGateway } = startHomeChangeDelivery({
-    step,
-    holdUpdates: () => holdUpdates(),
-    tasks,
-    repos,
-    forgeFor,
-    accountForge: forges.accountForge,
-    accountOfSignIn: (key) => forges.signIns.userOf(key),
-    directions: knowledge.directions,
-    placed,
-    paths,
-    workspace,
-    runbooks,
-    ticker,
-    inbox,
-    broadcastEvent,
-    beforeAct,
-    boardRows: () => taskProtocol.builtBoard()?.tasks ?? null,
-    forgeAccounts: (at) => forges.signIns.accounts(at),
-    theirStories,
-    gitCreated: gitRoute.endpoint,
-    later: {
-      supervisor: () => supervisor,
-      firstmate: () => firstmateForSeat,
-      projectContributions: () => projectContributions,
-    },
-  });
+  const { workflowEvidence, batches, batchNames, changeDelivery, githubGateway } =
+    startHomeChangeDelivery({
+      step,
+      holdUpdates: () => holdUpdates(),
+      tasks,
+      repos,
+      forgeFor,
+      accountForge: forges.accountForge,
+      accountOfSignIn: (key) => forges.signIns.userOf(key),
+      directions: knowledge.directions,
+      placed,
+      paths,
+      workspace,
+      runbooks,
+      ticker,
+      inbox,
+      broadcastEvent,
+      beforeAct,
+      boardRows: () => taskProtocol.builtBoard()?.tasks ?? null,
+      forgeAccounts: (at) => forges.signIns.accounts(at),
+      theirStories,
+      gitCreated: gitRoute.endpoint,
+      later: {
+        supervisor: () => supervisor,
+        firstmate: () => firstmateForSeat,
+        projectContributions: () => projectContributions,
+      },
+    });
   // The panels' own saved data (one plugin vehicle, Phase A) and how long each holds outside words.
   const personalStore = new PersonalStore(db);
   const panelFiles = homePanelFiles(host, paths);
@@ -1143,6 +1144,7 @@ async function buildServices(
     projectRunbooks,
     projectPanels,
     workspace,
+    batchNames,
   });
   // A sign-in where projects live, as the captain meets it (PR 1.2), and
   // the first read of every sign-in, below the UI.
@@ -1717,6 +1719,7 @@ async function buildServices(
     settingPress,
     teamQueueLeft,
     batches,
+    batchNames,
     workspace,
     forges: forgeSignIns,
     integrations,

@@ -2240,14 +2240,70 @@
   "settingsProjectsBatchAnswerRuleNote": "Ninguna respuesta cumple la regla. Cada una cambia lo que contiene el lote.",
   "settingsProjectsBatchAnswerYourself": "Intervenir tú mismo",
   "settingsProjectsBatchBranch": "Nombre de la rama de los lotes",
+  "settingsProjectsBatchBranchAddFirst": "Agregar primero {name}",
+  "settingsProjectsBatchBranchAddFirstNote": "Un tripulante lo agrega junto al nombre anterior. Los lotes conservan {before} hasta que eso se fusione, y el nombre anterior se quita cuando ningún lote lo necesite.",
+  "settingsProjectsBatchBranchAdding": "Los lotes conservan {before} hasta que {key} agregue {name} a las reglas.",
+  "settingsProjectsBatchBranchAskAgain": "Pedir de nuevo",
   "settingsProjectsBatchBranchBlocked": "Tu proyecto tiene una rama llamada {branch}, y Git no guarda ninguna otra rama debajo de ella. Elige otro nombre.",
+  "settingsProjectsBatchBranchBoth": {
+    "plural": "count",
+    "one": "{count} archivo de comprobaciones menciona ambos.",
+    "many": "{count} archivos de comprobaciones mencionan ambos.",
+    "other": "{count} archivos de comprobaciones mencionan ambos."
+  },
   "settingsProjectsBatchBranchChecks": "Las comprobaciones que solo se inician en ramas llamadas {before} necesitan que se agregue {name} a su regla.",
+  "settingsProjectsBatchBranchClosed": "{key} se cerró sin fusionarse, así que los lotes conservan {before}.",
+  "settingsProjectsBatchBranchFilesUnread": "No se pudieron leer los archivos de tu proyecto, así que los lotes conservan {before} y el nombre no se guardó. Inténtalo de nuevo cuando se pueda acceder al proyecto.",
   "settingsProjectsBatchBranchInvalid": "Git no acepta ninguna rama que empiece por {name}. Usa letras, números, guiones y barras sueltas, como acme/batch-.",
+  "settingsProjectsBatchBranchKeep": "Conservar {name}",
+  "settingsProjectsBatchBranchMoreFiles": {
+    "plural": "count",
+    "one": "y {count} más",
+    "many": "y {count} más",
+    "other": "y {count} más"
+  },
+  "settingsProjectsBatchBranchNamed": {
+    "plural": "count",
+    "one": "{count} archivo de comprobaciones aún menciona {name}.",
+    "many": "{count} archivos de comprobaciones aún mencionan {name}.",
+    "other": "{count} archivos de comprobaciones aún mencionan {name}."
+  },
+  "settingsProjectsBatchBranchNamedElsewhere": "Ningún archivo de comprobaciones menciona {name}, pero otros archivos sí.",
+  "settingsProjectsBatchBranchNoChange": "Sin cambios",
+  "settingsProjectsBatchBranchNotSaved": "Aún no se ha guardado.",
   "settingsProjectsBatchBranchNote": "La rama de cada lote nuevo empieza por esto, y la aplicación agrega un código que la hace única. Un lote ya abierto conserva su rama.",
+  "settingsProjectsBatchBranchOpenTask": "Abrir {key}",
+  "settingsProjectsBatchBranchOthersHide": {
+    "plural": "count",
+    "one": "Ocultar {count} archivo más",
+    "many": "Ocultar {count} archivos más",
+    "other": "Ocultar {count} archivos más"
+  },
+  "settingsProjectsBatchBranchOthersShow": {
+    "plural": "count",
+    "one": "Mostrar {count} archivo más",
+    "many": "Mostrar {count} archivos más",
+    "other": "Mostrar {count} archivos más"
+  },
   "settingsProjectsBatchBranchPreview": "El próximo lote recibe una rama como {branch}.",
+  "settingsProjectsBatchBranchRemoving": {
+    "plural": "count",
+    "one": "{key} está quitando {name} de {count} archivo de comprobaciones.",
+    "many": "{key} está quitando {name} de {count} archivos de comprobaciones.",
+    "other": "{key} está quitando {name} de {count} archivos de comprobaciones."
+  },
+  "settingsProjectsBatchBranchRules": "Comprobaciones ligadas al nombre anterior",
   "settingsProjectsBatchBranchShared": "Tu proyecto tiene una rama llamada {branch}, que empieza igual y no es de un lote. Elige un nombre por el que no empiece ninguna otra rama.",
+  "settingsProjectsBatchBranchShort": {
+    "plural": "count",
+    "one": "{count} archivo de comprobaciones aún no menciona {name}, así que los lotes conservan {before}.",
+    "many": "{count} archivos de comprobaciones aún no mencionan {name}, así que los lotes conservan {before}.",
+    "other": "{count} archivos de comprobaciones aún no mencionan {name}, así que los lotes conservan {before}."
+  },
   "settingsProjectsBatchBranchTasks": "Las ramas que empiezan por {start} son para el trabajo de tu tripulación. Elige otro nombre.",
   "settingsProjectsBatchBranchUnread": "No se pudieron leer las ramas de tu proyecto, así que el nombre no se guardó. Vuelve a intentarlo cuando se pueda acceder al proyecto.",
+  "settingsProjectsBatchBranchUseNow": "Usarlo ahora",
+  "settingsProjectsBatchBranchUseNowNote": "El próximo lote lo toma. Las comprobaciones ligadas al nombre anterior no se ejecutan hasta que su regla tenga ambos.",
   "settingsProjectsBatchChanges": "Cambios para devolver",
   "settingsProjectsBatchCheckingFix": "Sus comprobaciones se están ejecutando ahora con la corrección de {key}, antes de que la apruebes. Si se superan, al aprobarla el lote se fusiona tal como está.",
   "settingsProjectsBatchCheckingFixFailed": "Algunas de sus comprobaciones fallaron con la corrección de {key}, antes de que apruebes esa corrección.",

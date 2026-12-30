@@ -18,6 +18,7 @@ import { migration as cardLinkPreviewStep } from "./migration-steps/card-link-pr
 import { migration as endedCardDraftsStep } from "./migration-steps/ended-card-drafts";
 import { migration as ownLevelsStep } from "./migration-steps/own-levels";
 import { migration as projectBatchBranchStep } from "./migration-steps/project-batch-branch";
+import { migration as projectBatchNamesStep } from "./migration-steps/project-batch-names";
 
 export const MIGRATION_STEPS: readonly Migration[] = [
   cardRowEndingsStep,
@@ -38,4 +39,5 @@ export const MIGRATION_STEPS: readonly Migration[] = [
   endedCardDraftsStep,
   ownLevelsStep,
   projectBatchBranchStep,
+  projectBatchNamesStep,
 ];

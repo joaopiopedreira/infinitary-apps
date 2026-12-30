@@ -3946,7 +3946,7 @@ The other way round, a task's written branch is refused when it starts with the 
 A teammate can still make a branch under the name later, and the app leaves it alone.
 
 **A check that starts only on the old name needs the new one added.**
-The page says so while another name is typed and not saved yet.
+The page says so while another name is typed and not saved yet, and reads the project's files before it saves one ("A new name waits for the checks").
 On GitHub, where a workflow the last finished batch ran has not started on the first batch under another name after the ten-minute wait ("A batch's own workflows"),
 that workflow counts as failed,
 so the batch holds rather than merges unchecked, naming the workflow, the branch and the name before it (`BatchRecord.workflowsOn`, `BatchHold.notStarted`).
@@ -3965,6 +3965,56 @@ Evidence:
 `src/core/workspace/batchBranchCheck.test.ts` (the refusals, against real git),
 and the journey `tests/e2e/batch-branch-name.spec.ts`,
 which sets the name by keys.
+
+### A new name waits for the checks
+
+A rule tied to the old batch branch name would leave the first batches under a new one unchecked,
+so a new name is saved only once the project's files were read (`BatchNames`, `src/core/batches/batchNames.ts`).
+The home reads the branch batches go into and the host's default branch, whose copy of some rules is the one that runs,
+from fetched commits and never from a folder (`nameFiles.ts`).
+A check file is one under `.github/`, `.circleci/`, `.buildkite/` or `.gitlab/`, or one named `.gitlab-ci.yml`, `bitbucket-pipelines.yml`, `azure-pipelines.yml` or `Jenkinsfile`.
+A name is found with its slashes escaped too, and never inside a longer word.
+A wide rule such as `acme/**` does not name it, so it is not found; the hold above is the net for it, and for a rule kept outside the files.
+
+- **No file names the name in use:** the new one is saved at once.
+- **Every check file that names it names the new one too:** the new one waits for no task, and the next batch takes it.
+- **Otherwise nothing is saved** until the person chooses: Add the new name first, or Use it now.
+  Settings lists the check files and folds the others behind their count (`inf:repos:batch-name-files`),
+  and the first mate's change without `batchBranchRules` is refused with the files' names.
+
+**Add first** files a task that adds the new name beside the old one (`batchNameTasks.ts`), and the name waits (`RepoView.batchNames.wait`).
+Batches keep the old name until a new batch forms on a base whose check files all hold both, whoever added it;
+a listed file that is gone asks for nothing.
+Where only other files named the old name, nothing in them says a rule was changed, so the task's own merge ends the wait.
+A task that merged with a check file left out ends no wait: the row counts the files still short and offers Ask again.
+The name is read at the new batch's base and taken in the turn that records the batch,
+so Keep or another name pressed meanwhile stands, and a read that fails keeps the name in use.
+
+**Use it now** takes the name for the next batch without waiting; the hold still catches a workflow that does not start.
+It needs no reading, so files that cannot be read never refuse it.
+
+While a name waits:
+
+- another name replaces it, and the open task gets it, with a steer where it already started;
+- the name in use, or Keep, ends the wait and closes the task;
+- a task closed without merging is said on the row, with Ask again, Use it now and Keep.
+
+**The old name comes out last.**
+A second task takes it out of the rules, as a change of its own, once all of these hold (`removal`, `nameRules.ts`):
+a batch under the new name merged with its checks passed, not on a declaration;
+no name waits, and the task that added the new one is closed;
+no batch of this home and no branch where the project lives starts with the old name;
+and every check file that holds it holds the new one too.
+The home looks at most every ten minutes.
+Choosing the old name again closes that task.
+A teammate whose own Infinitary still uses the old name would lose their batches' checks, which this home cannot see, so the task says so on its merge card.
+
+Evidence:
+`src/core/batches/batchNames.bounded.test.ts` (the three rules in every order of three events from six starts),
+`src/core/batches/batchNames.test.ts` (an open batch across a waiting name, on the real `Batches`),
+`src/core/batches/nameFiles.git.test.ts` (the search, on real git),
+`src/core/orchestrator/batchNameTasks.test.ts` (the tasks),
+and the journey `tests/e2e/batch-branch-rules.spec.ts`.
 
 ### The Batches panel
 

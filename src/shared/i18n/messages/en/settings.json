@@ -2197,14 +2197,63 @@
   "settingsProjectsBatchAnswerRuleNote": "Neither answer meets the rule. Each one changes what the batch holds.",
   "settingsProjectsBatchAnswerYourself": "Step in yourself",
   "settingsProjectsBatchBranch": "Batch branch name",
+  "settingsProjectsBatchBranchAddFirst": "Add {name} first",
+  "settingsProjectsBatchBranchAddFirstNote": "A crewmate adds it beside the old name. Batches keep {before} until that merges, and the old name comes out once no batch needs it.",
+  "settingsProjectsBatchBranchAdding": "Batches keep {before} until {key} adds {name} to the rules.",
+  "settingsProjectsBatchBranchAskAgain": "Ask again",
   "settingsProjectsBatchBranchBlocked": "Your project has a branch named {branch}, and Git keeps no other branch under it. Choose another name.",
+  "settingsProjectsBatchBranchBoth": {
+    "plural": "count",
+    "one": "{count} check file names both.",
+    "other": "{count} check files name both."
+  },
   "settingsProjectsBatchBranchChecks": "Checks that start only on branches named {before} need {name} added to their rule.",
+  "settingsProjectsBatchBranchClosed": "{key} closed without merging, so batches keep {before}.",
+  "settingsProjectsBatchBranchFilesUnread": "Your project's files could not be read, so batches keep {before} and the name was not saved. Try again once the project can be reached.",
   "settingsProjectsBatchBranchInvalid": "Git takes no branch that starts with {name}. Use letters, digits, hyphens and single slashes, such as acme/batch-.",
+  "settingsProjectsBatchBranchKeep": "Keep {name}",
+  "settingsProjectsBatchBranchMoreFiles": {
+    "plural": "count",
+    "one": "and {count} more",
+    "other": "and {count} more"
+  },
+  "settingsProjectsBatchBranchNamed": {
+    "plural": "count",
+    "one": "{count} check file still names {name}.",
+    "other": "{count} check files still name {name}."
+  },
+  "settingsProjectsBatchBranchNamedElsewhere": "No check file names {name}, but other files do.",
+  "settingsProjectsBatchBranchNoChange": "No change",
+  "settingsProjectsBatchBranchNotSaved": "Not saved yet.",
   "settingsProjectsBatchBranchNote": "The branch of each new batch starts with this, and the app adds a code that makes it unique. A batch already open keeps its branch.",
+  "settingsProjectsBatchBranchOpenTask": "Open {key}",
+  "settingsProjectsBatchBranchOthersHide": {
+    "plural": "count",
+    "one": "Hide the {count} other file",
+    "other": "Hide the {count} other files"
+  },
+  "settingsProjectsBatchBranchOthersShow": {
+    "plural": "count",
+    "one": "Show {count} other file",
+    "other": "Show {count} other files"
+  },
   "settingsProjectsBatchBranchPreview": "The next batch gets a branch such as {branch}.",
+  "settingsProjectsBatchBranchRemoving": {
+    "plural": "count",
+    "one": "{key} is taking {name} out of {count} check file.",
+    "other": "{key} is taking {name} out of {count} check files."
+  },
+  "settingsProjectsBatchBranchRules": "Checks tied to the old name",
   "settingsProjectsBatchBranchShared": "Your project has a branch named {branch}, which starts the same way and is not a batch's. Choose a name no other branch starts with.",
+  "settingsProjectsBatchBranchShort": {
+    "plural": "count",
+    "one": "{count} check file does not name {name} yet, so batches keep {before}.",
+    "other": "{count} check files do not name {name} yet, so batches keep {before}."
+  },
   "settingsProjectsBatchBranchTasks": "Branches that start with {start} are for your crew's own work. Choose another name.",
   "settingsProjectsBatchBranchUnread": "Your project's branches could not be read, so the name was not saved. Try again once the project can be reached.",
+  "settingsProjectsBatchBranchUseNow": "Use it now",
+  "settingsProjectsBatchBranchUseNowNote": "The next batch takes it. Checks tied to the old name do not run until their rule has both.",
   "settingsProjectsBatchChanges": "Changes to send back",
   "settingsProjectsBatchCheckingFix": "Its checks are running now with the fix from {key}, before you approve that fix. If they pass, approving it merges the batch as it is.",
   "settingsProjectsBatchCheckingFixFailed": "Some of its checks failed with the fix from {key}, before you approve that fix.",

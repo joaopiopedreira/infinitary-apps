@@ -3025,7 +3025,7 @@
     {
       "from": "dispatcher",
       "to": "batches",
-      "why": "answers the Batches panel's read"
+      "why": "answers the Batches panel's read, and reads which files name a batch branch before another name is saved"
     },
     {
       "from": "dispatcher",
@@ -4228,6 +4228,88 @@
           "to": "unknown",
           "why": "its outcome is unknown",
           "by": "secrets"
+        }
+      ]
+    },
+    {
+      "name": "a batch branch name",
+      "in": "batches",
+      "about": "What a project's next batch branch starts with, while the project's check files learn it",
+      "states": [
+        "asked for",
+        "waiting for the checks",
+        "closed without its change",
+        "in use",
+        "leaving",
+        "out of the rules",
+        "given up"
+      ],
+      "moves": [
+        {
+          "from": "asked for",
+          "to": "in use",
+          "why": "no file names the one in use, or the person said to use it now",
+          "by": "batches"
+        },
+        {
+          "from": "asked for",
+          "to": "waiting for the checks",
+          "why": "check files name only the one in use, so a task adds the new name beside it",
+          "by": "batches"
+        },
+        {
+          "from": "waiting for the checks",
+          "to": "in use",
+          "why": "a new batch forms on a base whose check files all hold both names, or the person says to use it now",
+          "by": "batches"
+        },
+        {
+          "from": "waiting for the checks",
+          "to": "closed without its change",
+          "why": "its task closed unmerged, so batches keep the old name until the person chooses",
+          "by": "batches"
+        },
+        {
+          "from": "closed without its change",
+          "to": "waiting for the checks",
+          "why": "the person asks again",
+          "by": "batches"
+        },
+        {
+          "from": "closed without its change",
+          "to": "in use",
+          "why": "the person says to use it now, or the check files hold both names",
+          "by": "batches"
+        },
+        {
+          "from": "waiting for the checks",
+          "to": "given up",
+          "why": "the person keeps the name in use or saves another one",
+          "by": "batches"
+        },
+        {
+          "from": "closed without its change",
+          "to": "given up",
+          "why": "the person keeps the name in use or saves another one",
+          "by": "batches"
+        },
+        {
+          "from": "in use",
+          "to": "leaving",
+          "why": "a batch or the person takes another name, and files still hold this one",
+          "by": "batches"
+        },
+        {
+          "from": "leaving",
+          "to": "in use",
+          "why": "the person chooses it again",
+          "by": "batches"
+        },
+        {
+          "from": "leaving",
+          "to": "out of the rules",
+          "why": "a batch of the new name merged with its checks and no batch or branch has this one, so a task takes it out",
+          "by": "batches"
         }
       ]
     },

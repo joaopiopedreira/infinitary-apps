@@ -2154,14 +2154,56 @@
   "settingsProjectsBatchAnswerRuleNote": "两个回答都不满足这条规则。每个都会改变这批改动包含的内容。",
   "settingsProjectsBatchAnswerYourself": "亲自介入",
   "settingsProjectsBatchBranch": "批量拉取请求的分支名",
+  "settingsProjectsBatchBranchAddFirst": "先添加 {name}",
+  "settingsProjectsBatchBranchAddFirstNote": "船员会把它加在旧名称旁边。合并之前，批量拉取请求继续使用 {before}；等没有批量拉取请求需要旧名称时，再把它移除。",
+  "settingsProjectsBatchBranchAdding": "在 {key} 把 {name} 加进规则之前，批量拉取请求继续使用 {before}。",
+  "settingsProjectsBatchBranchAskAgain": "再次请求",
   "settingsProjectsBatchBranchBlocked": "你的项目有一个名为 {branch} 的分支，Git 无法在它下面再保留其他分支。请换一个名字。",
+  "settingsProjectsBatchBranchBoth": {
+    "plural": "count",
+    "other": "{count} 个检查文件已包含两个名称。"
+  },
   "settingsProjectsBatchBranchChecks": "如果检查只在名为 {before} 的分支上启动，需要把 {name} 也加进它们的规则。",
+  "settingsProjectsBatchBranchClosed": "{key} 未合并就已关闭，因此批量拉取请求继续使用 {before}。",
+  "settingsProjectsBatchBranchFilesUnread": "无法读取项目的文件，因此批量拉取请求继续使用 {before}，名称未保存。请在可以访问项目时重试。",
   "settingsProjectsBatchBranchInvalid": "Git 不接受以 {name} 开头的分支。请使用字母、数字、连字符和单个斜杠，例如 acme/batch-。",
+  "settingsProjectsBatchBranchKeep": "保留 {name}",
+  "settingsProjectsBatchBranchMoreFiles": {
+    "plural": "count",
+    "other": "还有 {count} 个"
+  },
+  "settingsProjectsBatchBranchNamed": {
+    "plural": "count",
+    "other": "{count} 个检查文件仍在使用 {name}。"
+  },
+  "settingsProjectsBatchBranchNamedElsewhere": "没有检查文件提到 {name}，但其他文件提到了。",
+  "settingsProjectsBatchBranchNoChange": "无更改",
+  "settingsProjectsBatchBranchNotSaved": "尚未保存。",
   "settingsProjectsBatchBranchNote": "每个新的批量拉取请求，其分支都以此开头，应用会再加上一段代码，使它不会重名。已打开的批量拉取请求保留原来的分支。",
+  "settingsProjectsBatchBranchOpenTask": "打开 {key}",
+  "settingsProjectsBatchBranchOthersHide": {
+    "plural": "count",
+    "other": "隐藏其他 {count} 个文件"
+  },
+  "settingsProjectsBatchBranchOthersShow": {
+    "plural": "count",
+    "other": "显示其他 {count} 个文件"
+  },
   "settingsProjectsBatchBranchPreview": "下一个批量拉取请求的分支会类似 {branch}。",
+  "settingsProjectsBatchBranchRemoving": {
+    "plural": "count",
+    "other": "{key} 正在从 {count} 个检查文件中移除 {name}。"
+  },
+  "settingsProjectsBatchBranchRules": "与旧名称绑定的检查",
   "settingsProjectsBatchBranchShared": "你的项目有一个名为 {branch} 的分支，开头相同，但不属于批量拉取请求。请选一个没有其他分支以它开头的名字。",
+  "settingsProjectsBatchBranchShort": {
+    "plural": "count",
+    "other": "{count} 个检查文件还没有 {name}，因此批量拉取请求继续使用 {before}。"
+  },
   "settingsProjectsBatchBranchTasks": "以 {start} 开头的分支留给船员们的工作。请换一个名字。",
   "settingsProjectsBatchBranchUnread": "无法读取你项目的分支，所以没有保存这个名字。等项目可以访问后再试。",
+  "settingsProjectsBatchBranchUseNow": "立即使用",
+  "settingsProjectsBatchBranchUseNowNote": "下一个批量拉取请求就会使用它。与旧名称绑定的检查要等规则里两个名称都有了才会运行。",
   "settingsProjectsBatchChanges": "要退回的改动",
   "settingsProjectsBatchCheckingFix": "在你批准 {key} 的修正之前，检查正在带上这个修正运行。若检查通过，批准该修正即会按原样合并这批改动。",
   "settingsProjectsBatchCheckingFixFailed": "在你批准 {key} 的修复之前，带着该修复运行的部分检查失败了。",

@@ -12,7 +12,7 @@ import {
   unlinkSync,
 } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
-import { keptBatchBranchName } from "@shared/batchBranchName";
+import { batchBranchName, keptBatchBranchName } from "@shared/batchBranchName";
 import {
   type BatchAsks,
   type BatchRecord,
@@ -20,6 +20,7 @@ import {
   batchRecordSchema,
   normalizeBatchRecord,
 } from "@shared/batches";
+import { type BatchNames, batchNamesSchema } from "@shared/batchNames";
 import {
   type ContributionRoute,
   contributionOriginMatches,
@@ -1122,7 +1123,7 @@ export class RepoRegistry {
       if (!found) throw new Error(m.projectsWorkingBranchMissing({ branch }));
     }
     const name = keptBatchBranchName(changes.batchBranch ?? "");
-    if (name && name !== repo.batchBranch) {
+    if (name && name !== repo.batchBranch && name !== repo.batchNames?.wait?.name) {
       const taskBranches = this.taskBranches(id);
       const refused = await batchBranchRefusal({ name, path, taskBranches, record: repo.batch });
       if (refused) throw new Error(refused);
@@ -1204,6 +1205,30 @@ export class RepoRegistry {
     if (json === (repo.batchAsks ? JSON.stringify(repo.batchAsks) : null)) return;
     // i18n-exempt: SQL, never shown
     this.db.prepare("UPDATE repos SET batch_asks_json = ? WHERE id = ?").run(json, id);
+    this.projection?.delete(id);
+    const next = this.get(id) as RepoView;
+    for (const listener of [...this.batchListeners]) listener(next);
+  }
+
+  /**
+   * The project's batch branch name in use with what waits and what is leaving (docs/forge.md,
+   * "A new name waits for the checks"), decided by `BatchNames` alone and saved as one, so no
+   * reader meets a name in use beside a wait it already ended. The batch listeners hear a change.
+   */
+  recordBatchNames(id: string, { inUse, wait, leaving }: { inUse: string } & BatchNames): void {
+    const repo = this.get(id);
+    if (!repo) return;
+    const names = { ...(wait ? { wait } : {}), ...(leaving?.length ? { leaving } : {}) };
+    const json = Object.keys(names).length ? JSON.stringify(batchNamesSchema.parse(names)) : null;
+    if (
+      inUse === batchBranchName(repo) &&
+      json === (repo.batchNames ? JSON.stringify(repo.batchNames) : null)
+    )
+      return;
+    this.db
+      // i18n-exempt: SQL, never shown
+      .prepare("UPDATE repos SET batch_branch = ?, batch_names_json = ? WHERE id = ?")
+      .run(keptBatchBranchName(inUse) ?? null, json, id);
     this.projection?.delete(id);
     const next = this.get(id) as RepoView;
     for (const listener of [...this.batchListeners]) listener(next);

@@ -433,6 +433,7 @@
         "!src/core/batches/combine.credit.test.ts",
         "!src/core/batches/leftovers.test.ts",
         "!src/core/batches/batchBranchName.git.test.ts",
+        "!src/core/batches/nameFiles.git.test.ts",
         "!src/core/workspace/batchBranchCheck.test.ts",
         "!src/core/batches/practice.test.ts",
         "!src/core/batches/practice.waits.test.ts",

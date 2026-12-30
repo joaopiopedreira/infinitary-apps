@@ -855,6 +855,7 @@ describe("ipc contract", () => {
       "inf:repos:apply-file-settings",
       "inf:repos:batch-answer",
       "inf:repos:batch-control",
+      "inf:repos:batch-name-files",
       "inf:repos:configure",
       "inf:repos:folder",
       "inf:repos:folder:set",

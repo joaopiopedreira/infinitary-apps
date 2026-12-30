@@ -2283,14 +2283,77 @@
   "settingsProjectsBatchAnswerRuleNote": "Żadna z tych odpowiedzi nie spełnia reguły. Każda zmienia zawartość pakietu.",
   "settingsProjectsBatchAnswerYourself": "Zajmij się tym samodzielnie",
   "settingsProjectsBatchBranch": "Nazwa gałęzi pakietu",
+  "settingsProjectsBatchBranchAddFirst": "Najpierw dodaj {name}",
+  "settingsProjectsBatchBranchAddFirstNote": "Członek załogi doda ją obok starej nazwy. Pakiety zachowują {before} do czasu scalenia, a stara nazwa zniknie, gdy żaden pakiet nie będzie jej potrzebował.",
+  "settingsProjectsBatchBranchAdding": "Pakiety zachowują {before}, dopóki {key} nie doda {name} do reguł.",
+  "settingsProjectsBatchBranchAskAgain": "Poproś ponownie",
   "settingsProjectsBatchBranchBlocked": "Twój projekt ma gałąź o nazwie {branch}, a Git nie zachowa pod nią żadnej innej gałęzi. Wybierz inną nazwę.",
+  "settingsProjectsBatchBranchBoth": {
+    "plural": "count",
+    "one": "{count} plik kontroli zawiera obie nazwy.",
+    "few": "{count} pliki kontroli zawierają obie nazwy.",
+    "many": "{count} plików kontroli zawiera obie nazwy.",
+    "other": "{count} pliku kontroli zawiera obie nazwy."
+  },
   "settingsProjectsBatchBranchChecks": "Kontrole, które uruchamiają się tylko na gałęziach o nazwie {before}, wymagają dodania {name} do ich reguły.",
+  "settingsProjectsBatchBranchClosed": "Zadanie {key} zamknięto bez scalenia, więc pakiety zachowują {before}.",
+  "settingsProjectsBatchBranchFilesUnread": "Nie udało się odczytać plików projektu, więc pakiety zachowują {before}, a nazwa nie została zapisana. Spróbuj ponownie, gdy projekt będzie dostępny.",
   "settingsProjectsBatchBranchInvalid": "Git nie przyjmie gałęzi, która zaczyna się od {name}. Użyj liter, cyfr, łączników i pojedynczych ukośników, na przykład acme/batch-.",
+  "settingsProjectsBatchBranchKeep": "Zachowaj {name}",
+  "settingsProjectsBatchBranchMoreFiles": {
+    "plural": "count",
+    "one": "i jeszcze {count}",
+    "few": "i jeszcze {count}",
+    "many": "i jeszcze {count}",
+    "other": "i jeszcze {count}"
+  },
+  "settingsProjectsBatchBranchNamed": {
+    "plural": "count",
+    "one": "{count} plik kontroli nadal zawiera {name}.",
+    "few": "{count} pliki kontroli nadal zawierają {name}.",
+    "many": "{count} plików kontroli nadal zawiera {name}.",
+    "other": "{count} pliku kontroli nadal zawiera {name}."
+  },
+  "settingsProjectsBatchBranchNamedElsewhere": "Żaden plik kontroli nie zawiera {name}, ale inne pliki tak.",
+  "settingsProjectsBatchBranchNoChange": "Bez zmian",
+  "settingsProjectsBatchBranchNotSaved": "Jeszcze nie zapisano.",
   "settingsProjectsBatchBranchNote": "Gałąź każdego nowego pakietu zaczyna się od tej nazwy, a aplikacja dodaje kod, dzięki któremu jest niepowtarzalna. Pakiet, który jest już otwarty, zachowuje swoją gałąź.",
+  "settingsProjectsBatchBranchOpenTask": "Otwórz {key}",
+  "settingsProjectsBatchBranchOthersHide": {
+    "plural": "count",
+    "one": "Ukryj {count} inny plik",
+    "few": "Ukryj {count} inne pliki",
+    "many": "Ukryj {count} innych plików",
+    "other": "Ukryj {count} innego pliku"
+  },
+  "settingsProjectsBatchBranchOthersShow": {
+    "plural": "count",
+    "one": "Pokaż {count} inny plik",
+    "few": "Pokaż {count} inne pliki",
+    "many": "Pokaż {count} innych plików",
+    "other": "Pokaż {count} innego pliku"
+  },
   "settingsProjectsBatchBranchPreview": "Następny pakiet dostanie gałąź taką jak {branch}.",
+  "settingsProjectsBatchBranchRemoving": {
+    "plural": "count",
+    "one": "{key} usuwa {name} z {count} pliku kontroli.",
+    "few": "{key} usuwa {name} z {count} plików kontroli.",
+    "many": "{key} usuwa {name} z {count} plików kontroli.",
+    "other": "{key} usuwa {name} z {count} pliku kontroli."
+  },
+  "settingsProjectsBatchBranchRules": "Kontrole powiązane ze starą nazwą",
   "settingsProjectsBatchBranchShared": "Twój projekt ma gałąź o nazwie {branch}, która zaczyna się tak samo i nie należy do pakietu. Wybierz nazwę, od której nie zaczyna się żadna inna gałąź.",
+  "settingsProjectsBatchBranchShort": {
+    "plural": "count",
+    "one": "{count} plik kontroli nie zawiera jeszcze {name}, więc pakiety zachowują {before}.",
+    "few": "{count} pliki kontroli nie zawierają jeszcze {name}, więc pakiety zachowują {before}.",
+    "many": "{count} plików kontroli nie zawiera jeszcze {name}, więc pakiety zachowują {before}.",
+    "other": "{count} pliku kontroli nie zawiera jeszcze {name}, więc pakiety zachowują {before}."
+  },
   "settingsProjectsBatchBranchTasks": "Gałęzie, które zaczynają się od {start}, są dla pracy twojej załogi. Wybierz inną nazwę.",
   "settingsProjectsBatchBranchUnread": "Nie udało się odczytać gałęzi twojego projektu, więc nazwa nie została zapisana. Spróbuj ponownie, gdy projekt będzie dostępny.",
+  "settingsProjectsBatchBranchUseNow": "Użyj teraz",
+  "settingsProjectsBatchBranchUseNowNote": "Następny pakiet ją przyjmie. Kontrole powiązane ze starą nazwą nie uruchomią się, dopóki ich reguła nie będzie zawierać obu.",
   "settingsProjectsBatchChanges": "Zmiany do odesłania",
   "settingsProjectsBatchCheckingFix": "Jego kontrole trwają teraz z poprawką z zadania {key}, zanim ją zatwierdzisz. Jeśli zostaną zaliczone, zatwierdzenie poprawki scali pakiet w obecnej postaci.",
   "settingsProjectsBatchCheckingFixFailed": "Część jego kontroli nie została zaliczona z poprawką z zadania {key}, zanim ją zatwierdzisz.",

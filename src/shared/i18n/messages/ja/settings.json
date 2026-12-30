@@ -2154,14 +2154,56 @@
   "settingsProjectsBatchAnswerRuleNote": "どちらの回答もルールを満たしません。どちらも一括プルリクエストの中身を変えます。",
   "settingsProjectsBatchAnswerYourself": "自分で対応する",
   "settingsProjectsBatchBranch": "一括プルリクエストのブランチ名",
+  "settingsProjectsBatchBranchAddFirst": "先に {name} を追加",
+  "settingsProjectsBatchBranchAddFirstNote": "乗組員が古い名前の隣に追加します。それがマージされるまで一括プルリクエストは {before} のままで、古い名前はどの一括プルリクエストにも必要なくなったら取り除かれます。",
+  "settingsProjectsBatchBranchAdding": "{key} がルールに {name} を追加するまで、一括プルリクエストは {before} のままです。",
+  "settingsProjectsBatchBranchAskAgain": "もう一度頼む",
   "settingsProjectsBatchBranchBlocked": "プロジェクトに {branch} というブランチがあり、Git ではその下に別のブランチを作れません。別の名前を選んでください。",
+  "settingsProjectsBatchBranchBoth": {
+    "plural": "count",
+    "other": "{count} 件のチェックのファイルに両方の名前があります。"
+  },
   "settingsProjectsBatchBranchChecks": "{before} という名前のブランチでだけ始まるチェックには、ルールに {name} を追加する必要があります。",
+  "settingsProjectsBatchBranchClosed": "{key} はマージされずに閉じたため、一括プルリクエストは {before} のままです。",
+  "settingsProjectsBatchBranchFilesUnread": "プロジェクトのファイルを読み取れなかったため、一括プルリクエストは {before} のままで、名前は保存されませんでした。プロジェクトに接続できるようになったら、もう一度お試しください。",
   "settingsProjectsBatchBranchInvalid": "{name} で始まるブランチは Git で使えません。acme/batch- のように、英数字、ハイフン、1つずつのスラッシュを使ってください。",
+  "settingsProjectsBatchBranchKeep": "{name} のままにする",
+  "settingsProjectsBatchBranchMoreFiles": {
+    "plural": "count",
+    "other": "ほか {count} 件"
+  },
+  "settingsProjectsBatchBranchNamed": {
+    "plural": "count",
+    "other": "{count} 件のチェックのファイルにまだ {name} があります。"
+  },
+  "settingsProjectsBatchBranchNamedElsewhere": "{name} を含むチェックのファイルはありませんが、ほかのファイルにはあります。",
+  "settingsProjectsBatchBranchNoChange": "変更なし",
+  "settingsProjectsBatchBranchNotSaved": "まだ保存されていません。",
   "settingsProjectsBatchBranchNote": "新しい一括プルリクエストのブランチはこの名前で始まり、重複しないようにアプリがコードを付け加えます。すでに開いている一括プルリクエストのブランチは変わりません。",
+  "settingsProjectsBatchBranchOpenTask": "{key} を開く",
+  "settingsProjectsBatchBranchOthersHide": {
+    "plural": "count",
+    "other": "ほかの {count} 件のファイルを隠す"
+  },
+  "settingsProjectsBatchBranchOthersShow": {
+    "plural": "count",
+    "other": "ほかの {count} 件のファイルを表示"
+  },
   "settingsProjectsBatchBranchPreview": "次の一括プルリクエストのブランチは {branch} のようになります。",
+  "settingsProjectsBatchBranchRemoving": {
+    "plural": "count",
+    "other": "{key} が {count} 件のチェックのファイルから {name} を取り除いています。"
+  },
+  "settingsProjectsBatchBranchRules": "古い名前に結び付いたチェック",
   "settingsProjectsBatchBranchShared": "プロジェクトに {branch} というブランチがあり、同じ文字で始まりますが、一括プルリクエストのものではありません。ほかのブランチと始まりが重ならない名前を選んでください。",
+  "settingsProjectsBatchBranchShort": {
+    "plural": "count",
+    "other": "{count} 件のチェックのファイルにまだ {name} がないため、一括プルリクエストは {before} のままです。"
+  },
   "settingsProjectsBatchBranchTasks": "{start} で始まるブランチは乗組員の作業用です。別の名前を選んでください。",
   "settingsProjectsBatchBranchUnread": "プロジェクトのブランチを読み取れなかったため、名前は保存されませんでした。プロジェクトに接続できるようになったら、もう一度お試しください。",
+  "settingsProjectsBatchBranchUseNow": "今すぐ使う",
+  "settingsProjectsBatchBranchUseNowNote": "次の一括プルリクエストから使います。古い名前に結び付いたチェックは、ルールに両方が入るまで実行されません。",
   "settingsProjectsBatchChanges": "差し戻す変更",
   "settingsProjectsBatchCheckingFix": "{key} の修正を承認する前に、その修正を含めてチェックを実行しています。合格すれば、修正を承認するとこの一括プルリクエストがそのままマージされます。",
   "settingsProjectsBatchCheckingFixFailed": "{key} の修正を承認する前に、その修正を含めたチェックの一部が失敗しました。",

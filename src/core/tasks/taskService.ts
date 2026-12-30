@@ -315,7 +315,9 @@ export type TaskServiceOptions = {
       id: string,
     ):
       | (PolicyRepo &
-          Partial<Pick<RepoView, "name" | "origin" | "kind" | "runsIn" | "batchBranch">>)
+          Partial<
+            Pick<RepoView, "name" | "origin" | "kind" | "runsIn" | "batchBranch" | "batchNames">
+          >)
       | undefined;
   };
   now?: () => number;
@@ -1271,7 +1273,9 @@ export class TaskService {
   /** A repository by id, as the project settings hold it now. */
   repoOf(
     repoId: string,
-  ): (PolicyRepo & Partial<Pick<RepoView, "name" | "origin" | "batchBranch">>) | undefined {
+  ):
+    | (PolicyRepo & Partial<Pick<RepoView, "name" | "origin" | "batchBranch" | "batchNames">>)
+    | undefined {
     return this.options.repos?.get(repoId);
   }
 

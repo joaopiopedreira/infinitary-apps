@@ -611,9 +611,17 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
         const batched = changes.delivery === "queue-pr" && current?.delivery !== "queue-pr";
         if (batched && changes.origin === undefined)
           await services.batches.refuseSquashOnly(repoId);
-        return await saveFollowingFolder(services, repoId, changes, () =>
-          configureWithAccount(services, before, repoId, changes),
+        const { batchBranch, batchBranchRules, ...rest } = changes;
+        // Read before anything is saved, so a refused name leaves the rest unsaved too.
+        const saveName =
+          batchBranch === undefined
+            ? undefined
+            : await services.batchNames.prepare(repoId, { batchBranch, batchBranchRules });
+        if (saveName && Object.keys(rest).length === 0) return await saveName();
+        const saved = await saveFollowingFolder(services, repoId, rest, () =>
+          configureWithAccount(services, before, repoId, rest),
         );
+        return saveName ? await saveName() : saved;
       } catch (caught) {
         const text = caught instanceof Error ? caught.message : String(caught);
         services.broadcastEvent({
@@ -622,6 +630,11 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
         });
         throw caught;
       }
+    },
+
+    "inf:repos:batch-name-files": async (repoId, name) => {
+      await services.repos.checkDetails(repoId, { batchBranch: name });
+      return services.batchNames.files(repoId, name);
     },
 
     "inf:repos:apply-file-settings": async (repoId, commit) => {

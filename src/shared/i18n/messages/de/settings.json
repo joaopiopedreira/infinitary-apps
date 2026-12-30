@@ -2197,14 +2197,63 @@
   "settingsProjectsBatchAnswerRuleNote": "Keine der Antworten erfüllt die Regel. Jede ändert, was das Bündel enthält.",
   "settingsProjectsBatchAnswerYourself": "Selbst eingreifen",
   "settingsProjectsBatchBranch": "Branchname für Bündel",
+  "settingsProjectsBatchBranchAddFirst": "Zuerst {name} ergänzen",
+  "settingsProjectsBatchBranchAddFirstNote": "Ein Crewmitglied ergänzt ihn neben dem alten Namen. Bündel behalten {before}, bis das gemergt ist, und der alte Name kommt heraus, sobald ihn kein Bündel mehr braucht.",
+  "settingsProjectsBatchBranchAdding": "Bündel behalten {before}, bis {key} die Regeln um {name} ergänzt.",
+  "settingsProjectsBatchBranchAskAgain": "Erneut anfragen",
   "settingsProjectsBatchBranchBlocked": "Dein Projekt hat einen Branch namens {branch}, und Git behält darunter keinen weiteren Branch. Wähle einen anderen Namen.",
+  "settingsProjectsBatchBranchBoth": {
+    "plural": "count",
+    "one": "{count} Datei für Überprüfungen nennt beide.",
+    "other": "{count} Dateien für Überprüfungen nennen beide."
+  },
   "settingsProjectsBatchBranchChecks": "Überprüfungen, die nur auf Branches mit dem Namen {before} starten, brauchen {name} zusätzlich in ihrer Regel.",
+  "settingsProjectsBatchBranchClosed": "{key} wurde ohne Merge geschlossen, daher behalten Bündel {before}.",
+  "settingsProjectsBatchBranchFilesUnread": "Die Dateien deines Projekts konnten nicht gelesen werden, daher behalten Bündel {before} und der Name wurde nicht gespeichert. Versuch es noch einmal, sobald das Projekt erreichbar ist.",
   "settingsProjectsBatchBranchInvalid": "Git nimmt keinen Branch an, der mit {name} beginnt. Verwende Buchstaben, Ziffern, Bindestriche und einzelne Schrägstriche, zum Beispiel acme/batch-.",
+  "settingsProjectsBatchBranchKeep": "{name} behalten",
+  "settingsProjectsBatchBranchMoreFiles": {
+    "plural": "count",
+    "one": "und {count} weitere",
+    "other": "und {count} weitere"
+  },
+  "settingsProjectsBatchBranchNamed": {
+    "plural": "count",
+    "one": "{count} Datei für Überprüfungen nennt noch {name}.",
+    "other": "{count} Dateien für Überprüfungen nennen noch {name}."
+  },
+  "settingsProjectsBatchBranchNamedElsewhere": "Keine Datei für Überprüfungen nennt {name}, andere Dateien aber schon.",
+  "settingsProjectsBatchBranchNoChange": "Keine Änderung",
+  "settingsProjectsBatchBranchNotSaved": "Noch nicht gespeichert.",
   "settingsProjectsBatchBranchNote": "Der Branch jedes neuen Bündels beginnt damit, und die App ergänzt einen Code, der ihn eindeutig macht. Ein bereits offenes Bündel behält seinen Branch.",
+  "settingsProjectsBatchBranchOpenTask": "{key} öffnen",
+  "settingsProjectsBatchBranchOthersHide": {
+    "plural": "count",
+    "one": "{count} andere Datei ausblenden",
+    "other": "{count} andere Dateien ausblenden"
+  },
+  "settingsProjectsBatchBranchOthersShow": {
+    "plural": "count",
+    "one": "{count} andere Datei anzeigen",
+    "other": "{count} andere Dateien anzeigen"
+  },
   "settingsProjectsBatchBranchPreview": "Das nächste Bündel bekommt einen Branch wie {branch}.",
+  "settingsProjectsBatchBranchRemoving": {
+    "plural": "count",
+    "one": "{key} nimmt {name} aus {count} Datei für Überprüfungen heraus.",
+    "other": "{key} nimmt {name} aus {count} Dateien für Überprüfungen heraus."
+  },
+  "settingsProjectsBatchBranchRules": "Überprüfungen mit dem alten Namen",
   "settingsProjectsBatchBranchShared": "Dein Projekt hat einen Branch namens {branch}, der genauso beginnt und zu keinem Bündel gehört. Wähle einen Namen, mit dem kein anderer Branch beginnt.",
+  "settingsProjectsBatchBranchShort": {
+    "plural": "count",
+    "one": "{count} Datei für Überprüfungen nennt {name} noch nicht, daher behalten Bündel {before}.",
+    "other": "{count} Dateien für Überprüfungen nennen {name} noch nicht, daher behalten Bündel {before}."
+  },
   "settingsProjectsBatchBranchTasks": "Branches, die mit {start} beginnen, sind für die Arbeit deiner Crew. Wähle einen anderen Namen.",
   "settingsProjectsBatchBranchUnread": "Die Branches deines Projekts konnten nicht gelesen werden, daher wurde der Name nicht gespeichert. Versuch es noch einmal, sobald das Projekt erreichbar ist.",
+  "settingsProjectsBatchBranchUseNow": "Jetzt verwenden",
+  "settingsProjectsBatchBranchUseNowNote": "Das nächste Bündel nimmt ihn. Überprüfungen mit dem alten Namen laufen nicht, bis ihre Regel beide enthält.",
   "settingsProjectsBatchChanges": "Änderungen zum Zurückschicken",
   "settingsProjectsBatchCheckingFix": "Die Überprüfungen laufen jetzt mit der Korrektur aus {key}, bevor du sie freigibst. Sind sie erfolgreich, wird das Bündel mit deiner Freigabe so zusammengeführt, wie es ist.",
   "settingsProjectsBatchCheckingFixFailed": "Einige Überprüfungen sind mit der Korrektur aus {key} fehlgeschlagen, bevor du sie freigibst.",

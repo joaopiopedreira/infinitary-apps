@@ -2283,14 +2283,77 @@
   "settingsProjectsBatchAnswerRuleNote": "Ни один из ответов не соответствует правилу. Каждый меняет состав пакета.",
   "settingsProjectsBatchAnswerYourself": "Вмешаться самому",
   "settingsProjectsBatchBranch": "Имя ветки пакета",
+  "settingsProjectsBatchBranchAddFirst": "Сначала добавить {name}",
+  "settingsProjectsBatchBranchAddFirstNote": "Член экипажа добавит его рядом со старым именем. Пакеты сохраняют {before}, пока это не будет слито, а старое имя уберут, когда оно не понадобится ни одному пакету.",
+  "settingsProjectsBatchBranchAdding": "Пакеты сохраняют {before}, пока {key} не добавит {name} в правила.",
+  "settingsProjectsBatchBranchAskAgain": "Попросить снова",
   "settingsProjectsBatchBranchBlocked": "В вашем проекте есть ветка {branch}, и Git не хранит под ней других веток. Выберите другое имя.",
+  "settingsProjectsBatchBranchBoth": {
+    "plural": "count",
+    "one": "Оба имени есть в {count} файле проверок.",
+    "few": "Оба имени есть в {count} файлах проверок.",
+    "many": "Оба имени есть в {count} файлах проверок.",
+    "other": "Оба имени есть в {count} файла проверок."
+  },
   "settingsProjectsBatchBranchChecks": "Если проверки запускаются только в ветках с именем {before}, добавьте в их правило и {name}.",
+  "settingsProjectsBatchBranchClosed": "Задача {key} закрыта без слияния, поэтому пакеты сохраняют {before}.",
+  "settingsProjectsBatchBranchFilesUnread": "Не удалось прочитать файлы проекта, поэтому пакеты сохраняют {before}, а имя не сохранено. Повторите попытку, когда проект станет доступен.",
   "settingsProjectsBatchBranchInvalid": "Git не принимает ветку, которая начинается с {name}. Используйте латинские буквы, цифры, дефисы и одиночные косые черты, например acme/batch-.",
+  "settingsProjectsBatchBranchKeep": "Оставить {name}",
+  "settingsProjectsBatchBranchMoreFiles": {
+    "plural": "count",
+    "one": "и ещё {count}",
+    "few": "и ещё {count}",
+    "many": "и ещё {count}",
+    "other": "и ещё {count}"
+  },
+  "settingsProjectsBatchBranchNamed": {
+    "plural": "count",
+    "one": "{name} всё ещё есть в {count} файле проверок.",
+    "few": "{name} всё ещё есть в {count} файлах проверок.",
+    "many": "{name} всё ещё есть в {count} файлах проверок.",
+    "other": "{name} всё ещё есть в {count} файла проверок."
+  },
+  "settingsProjectsBatchBranchNamedElsewhere": "Ни в одном файле проверок нет {name}, но оно есть в других файлах.",
+  "settingsProjectsBatchBranchNoChange": "Без изменений",
+  "settingsProjectsBatchBranchNotSaved": "Ещё не сохранено.",
   "settingsProjectsBatchBranchNote": "С этого имени начинается ветка каждого нового пакета, а приложение добавляет код, который делает её уникальной. Уже открытый пакет сохраняет свою ветку.",
+  "settingsProjectsBatchBranchOpenTask": "Открыть {key}",
+  "settingsProjectsBatchBranchOthersHide": {
+    "plural": "count",
+    "one": "Скрыть {count} другой файл",
+    "few": "Скрыть {count} других файла",
+    "many": "Скрыть {count} других файлов",
+    "other": "Скрыть {count} другого файла"
+  },
+  "settingsProjectsBatchBranchOthersShow": {
+    "plural": "count",
+    "one": "Показать {count} другой файл",
+    "few": "Показать {count} других файла",
+    "many": "Показать {count} других файлов",
+    "other": "Показать {count} другого файла"
+  },
   "settingsProjectsBatchBranchPreview": "Следующий пакет получит ветку вида {branch}.",
+  "settingsProjectsBatchBranchRemoving": {
+    "plural": "count",
+    "one": "{key} убирает {name} из {count} файла проверок.",
+    "few": "{key} убирает {name} из {count} файлов проверок.",
+    "many": "{key} убирает {name} из {count} файлов проверок.",
+    "other": "{key} убирает {name} из {count} файла проверок."
+  },
+  "settingsProjectsBatchBranchRules": "Проверки, привязанные к старому имени",
   "settingsProjectsBatchBranchShared": "В вашем проекте есть ветка {branch}: она начинается так же, но не относится к пакету. Выберите имя, с которого не начинается ни одна другая ветка.",
+  "settingsProjectsBatchBranchShort": {
+    "plural": "count",
+    "one": "В {count} файле проверок ещё нет {name}, поэтому пакеты сохраняют {before}.",
+    "few": "В {count} файлах проверок ещё нет {name}, поэтому пакеты сохраняют {before}.",
+    "many": "В {count} файлах проверок ещё нет {name}, поэтому пакеты сохраняют {before}.",
+    "other": "В {count} файла проверок ещё нет {name}, поэтому пакеты сохраняют {before}."
+  },
   "settingsProjectsBatchBranchTasks": "Ветки, которые начинаются с {start}, предназначены для работы вашего экипажа. Выберите другое имя.",
   "settingsProjectsBatchBranchUnread": "Не удалось прочитать ветки вашего проекта, поэтому имя не сохранено. Попробуйте снова, когда проект станет доступен.",
+  "settingsProjectsBatchBranchUseNow": "Использовать сейчас",
+  "settingsProjectsBatchBranchUseNowNote": "Его получит следующий пакет. Проверки, привязанные к старому имени, не запустятся, пока в их правиле не будет обоих.",
   "settingsProjectsBatchChanges": "Изменения, которые нужно вернуть",
   "settingsProjectsBatchCheckingFix": "Проверки пакета сейчас выполняются с исправлением от задачи {key} — ещё до того, как вы одобрите это исправление. Если они пройдут, одобрение сольёт пакет как есть.",
   "settingsProjectsBatchCheckingFixFailed": "Часть проверок не прошла с исправлением из {key}, до того как вы его одобрите.",

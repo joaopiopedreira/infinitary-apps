@@ -2,6 +2,7 @@ import { existsSync, realpathSync } from "node:fs";
 import { BATCH_BRANCH_PREFIX, batchBranchName } from "@shared/batchBranchName";
 import { type SaidPart, saidPart } from "@shared/i18n/said";
 import { SaidError } from "@shared/i18n/saidError";
+import type { RepoView } from "@shared/repos";
 import { defaultBranchName, isAncestor, resolveCommit } from "./changeReading";
 import { configMatching, git, withWorktreeFiles } from "./git";
 
@@ -92,19 +93,24 @@ export function gitRefusal(name: string): string | undefined {
 
 /**
  * Filing checks Git syntax and reserves `fm/task-` names, `infinitary-batch`
- * and its descendants, and the same under the project's own batch branch name.
+ * and its descendants, and the same under the project's own batch branch name and one that waits.
  * Ownership and collisions need the destination at start.
  */
 export function branchNameRefusal(
   name: string,
-  project?: { batchBranch?: string },
+  project?: Pick<RepoView, "batchBranch" | "batchNames">,
 ): string | undefined {
   const refused = gitRefusal(name);
   if (refused) return `The branch name "${name}" ${refused}; git takes no such branch name.`;
   if (name.startsWith(TASK_BRANCH_PREFIX))
     // i18n-exempt: the agent receives this refusal when filing a branch or declaring a rebuild.
     return `The branch name "${name}" starts with ${TASK_BRANCH_PREFIX}, which the app keeps for existing tasks.`;
-  for (const batches of [BATCH_BRANCH_PREFIX, batchBranchName(project ?? {})]) {
+  const waiting = project?.batchNames?.wait?.name;
+  for (const batches of [
+    BATCH_BRANCH_PREFIX,
+    batchBranchName(project ?? {}),
+    ...(waiting ? [waiting] : []),
+  ]) {
     if (name.startsWith(batches))
       return `The branch name "${name}" starts with ${batches}, which the app keeps for its batches.`;
     if (batches.startsWith(`${name}/`))

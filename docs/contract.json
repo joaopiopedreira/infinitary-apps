@@ -7873,6 +7873,120 @@
               "minLength": 1,
               "maxLength": 236
             },
+            "batchNames": {
+              "type": "object",
+              "properties": {
+                "wait": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 236
+                    },
+                    "at": {
+                      "type": "number"
+                    },
+                    "listed": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "adding",
+                        "closed",
+                        "short",
+                        "ready"
+                      ]
+                    },
+                    "lacking": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "task": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "at",
+                    "listed",
+                    "state"
+                  ]
+                },
+                "leaving": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 236
+                      },
+                      "at": {
+                        "type": "number"
+                      },
+                      "adding": {
+                        "type": "string"
+                      },
+                      "merged": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "task": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "checks": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "key",
+                          "checks"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "at"
+                    ]
+                  }
+                }
+              }
+            },
             "contributorDisclosure": {
               "type": "string",
               "maxLength": 300
@@ -11545,6 +11659,120 @@
                 "minLength": 1,
                 "maxLength": 236
               },
+              "batchNames": {
+                "type": "object",
+                "properties": {
+                  "wait": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 236
+                      },
+                      "at": {
+                        "type": "number"
+                      },
+                      "listed": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "state": {
+                        "type": "string",
+                        "enum": [
+                          "adding",
+                          "closed",
+                          "short",
+                          "ready"
+                        ]
+                      },
+                      "lacking": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "task": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "key": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "key"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "at",
+                      "listed",
+                      "state"
+                    ]
+                  },
+                  "leaving": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 236
+                        },
+                        "at": {
+                          "type": "number"
+                        },
+                        "adding": {
+                          "type": "string"
+                        },
+                        "merged": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "task": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "checks": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "key",
+                            "checks"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "at"
+                      ]
+                    }
+                  }
+                }
+              },
               "contributorDisclosure": {
                 "type": "string",
                 "maxLength": 300
@@ -12248,6 +12476,13 @@
                   {
                     "type": "null"
                   }
+                ]
+              },
+              "batchBranchRules": {
+                "type": "string",
+                "enum": [
+                  "add-first",
+                  "use-now"
                 ]
               },
               "contributorDisclosure": {
@@ -15637,6 +15872,120 @@
             "minLength": 1,
             "maxLength": 236
           },
+          "batchNames": {
+            "type": "object",
+            "properties": {
+              "wait": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 236
+                  },
+                  "at": {
+                    "type": "number"
+                  },
+                  "listed": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "adding",
+                      "closed",
+                      "short",
+                      "ready"
+                    ]
+                  },
+                  "lacking": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "task": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "key": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "key"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "at",
+                  "listed",
+                  "state"
+                ]
+              },
+              "leaving": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 236
+                    },
+                    "at": {
+                      "type": "number"
+                    },
+                    "adding": {
+                      "type": "string"
+                    },
+                    "merged": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "task": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "checks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "checks"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "at"
+                  ]
+                }
+              }
+            }
+          },
           "contributorDisclosure": {
             "type": "string",
             "maxLength": 300
@@ -15814,6 +16163,70 @@
           "autonomy",
           "rigor",
           "runsOn"
+        ]
+      }
+    },
+    "inf:repos:batch-name-files": {
+      "effect": "read",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 236
+          }
+        ],
+        "items": false,
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "before": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 236
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "others": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "checksCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "othersCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "known": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "before",
+          "checks",
+          "others",
+          "checksCount",
+          "othersCount",
+          "known"
         ]
       }
     },
@@ -19176,6 +19589,120 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 236
+          },
+          "batchNames": {
+            "type": "object",
+            "properties": {
+              "wait": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 236
+                  },
+                  "at": {
+                    "type": "number"
+                  },
+                  "listed": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "adding",
+                      "closed",
+                      "short",
+                      "ready"
+                    ]
+                  },
+                  "lacking": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "task": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "key": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "key"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "at",
+                  "listed",
+                  "state"
+                ]
+              },
+              "leaving": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 236
+                    },
+                    "at": {
+                      "type": "number"
+                    },
+                    "adding": {
+                      "type": "string"
+                    },
+                    "merged": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "task": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "checks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "checks"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "at"
+                  ]
+                }
+              }
+            }
           },
           "contributorDisclosure": {
             "type": "string",
@@ -35922,6 +36449,120 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 236
+          },
+          "batchNames": {
+            "type": "object",
+            "properties": {
+              "wait": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 236
+                  },
+                  "at": {
+                    "type": "number"
+                  },
+                  "listed": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "adding",
+                      "closed",
+                      "short",
+                      "ready"
+                    ]
+                  },
+                  "lacking": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "task": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "key": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "key"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "at",
+                  "listed",
+                  "state"
+                ]
+              },
+              "leaving": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 236
+                    },
+                    "at": {
+                      "type": "number"
+                    },
+                    "adding": {
+                      "type": "string"
+                    },
+                    "merged": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "task": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "checks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "checks"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "at"
+                  ]
+                }
+              }
+            }
           },
           "contributorDisclosure": {
             "type": "string",

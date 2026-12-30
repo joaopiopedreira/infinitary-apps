@@ -65,6 +65,7 @@ export const REQUEST_COPY = {
   "inf:repos:remove": { fallback: "Could not remove this project. Please try again.", prefix: "" },
   "inf:repos:move": { fallback: "Could not move this repository. Please try again.", prefix: "" },
   "inf:repos:configure": PROJECT_CHANGE,
+  "inf:repos:batch-name-files": PROJECT_CHANGE,
   "inf:repos:apply-file-settings": { fallback: m.projectFilesApplyFailed(), prefix: "" },
   "inf:repos:batch-answer": {
     fallback: "Could not answer this held batch. Please try again.",

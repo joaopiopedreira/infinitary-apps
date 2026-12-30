@@ -2154,14 +2154,56 @@
   "settingsProjectsBatchAnswerRuleNote": "Không cách trả lời nào đáp ứng quy tắc. Mỗi cách sẽ làm thay đổi những gì lô đang giữ.",
   "settingsProjectsBatchAnswerYourself": "Tự can thiệp",
   "settingsProjectsBatchBranch": "Tên nhánh của lô",
+  "settingsProjectsBatchBranchAddFirst": "Thêm {name} trước",
+  "settingsProjectsBatchBranchAddFirstNote": "Một thủy thủ thêm tên này bên cạnh tên cũ. Các lô giữ {before} cho đến khi thay đổi đó được hợp nhất, và tên cũ được gỡ ra khi không còn lô nào cần.",
+  "settingsProjectsBatchBranchAdding": "Các lô giữ {before} cho đến khi {key} thêm {name} vào quy tắc.",
+  "settingsProjectsBatchBranchAskAgain": "Yêu cầu lại",
   "settingsProjectsBatchBranchBlocked": "Dự án của bạn có nhánh tên {branch}, và Git không giữ nhánh nào khác nằm dưới nhánh đó. Hãy chọn tên khác.",
+  "settingsProjectsBatchBranchBoth": {
+    "plural": "count",
+    "other": "{count} tệp kiểm tra có cả hai tên."
+  },
   "settingsProjectsBatchBranchChecks": "Các kiểm tra chỉ khởi chạy trên nhánh có tên {before} cần được thêm {name} vào quy tắc.",
+  "settingsProjectsBatchBranchClosed": "{key} đã đóng mà không hợp nhất, nên các lô giữ {before}.",
+  "settingsProjectsBatchBranchFilesUnread": "Không đọc được các tệp của dự án, nên các lô giữ {before} và tên chưa được lưu. Hãy thử lại khi có thể truy cập dự án.",
   "settingsProjectsBatchBranchInvalid": "Git không nhận nhánh nào bắt đầu bằng {name}. Hãy dùng chữ cái, chữ số, dấu gạch nối và từng dấu gạch chéo đơn, chẳng hạn acme/batch-.",
+  "settingsProjectsBatchBranchKeep": "Giữ {name}",
+  "settingsProjectsBatchBranchMoreFiles": {
+    "plural": "count",
+    "other": "và {count} tệp nữa"
+  },
+  "settingsProjectsBatchBranchNamed": {
+    "plural": "count",
+    "other": "{count} tệp kiểm tra vẫn nhắc đến {name}."
+  },
+  "settingsProjectsBatchBranchNamedElsewhere": "Không có tệp kiểm tra nào nhắc đến {name}, nhưng các tệp khác thì có.",
+  "settingsProjectsBatchBranchNoChange": "Không thay đổi",
+  "settingsProjectsBatchBranchNotSaved": "Chưa lưu.",
   "settingsProjectsBatchBranchNote": "Nhánh của mỗi lô mới bắt đầu bằng tên này, và ứng dụng thêm một mã để nhánh không trùng. Lô đang mở vẫn giữ nhánh của nó.",
+  "settingsProjectsBatchBranchOpenTask": "Mở {key}",
+  "settingsProjectsBatchBranchOthersHide": {
+    "plural": "count",
+    "other": "Ẩn {count} tệp khác"
+  },
+  "settingsProjectsBatchBranchOthersShow": {
+    "plural": "count",
+    "other": "Hiện {count} tệp khác"
+  },
   "settingsProjectsBatchBranchPreview": "Lô tiếp theo sẽ có nhánh như {branch}.",
+  "settingsProjectsBatchBranchRemoving": {
+    "plural": "count",
+    "other": "{key} đang gỡ {name} khỏi {count} tệp kiểm tra."
+  },
+  "settingsProjectsBatchBranchRules": "Các kiểm tra gắn với tên cũ",
   "settingsProjectsBatchBranchShared": "Dự án của bạn có nhánh tên {branch}, bắt đầu giống như vậy nhưng không phải của lô nào. Hãy chọn một tên mà không nhánh nào khác bắt đầu bằng.",
+  "settingsProjectsBatchBranchShort": {
+    "plural": "count",
+    "other": "{count} tệp kiểm tra chưa có {name}, nên các lô giữ {before}."
+  },
   "settingsProjectsBatchBranchTasks": "Các nhánh bắt đầu bằng {start} dành cho công việc của thủy thủ đoàn. Hãy chọn tên khác.",
   "settingsProjectsBatchBranchUnread": "Không đọc được các nhánh của dự án nên tên chưa được lưu. Hãy thử lại khi có thể kết nối tới dự án.",
+  "settingsProjectsBatchBranchUseNow": "Dùng ngay",
+  "settingsProjectsBatchBranchUseNowNote": "Lô tiếp theo sẽ dùng tên này. Các kiểm tra gắn với tên cũ không chạy cho đến khi quy tắc có cả hai.",
   "settingsProjectsBatchChanges": "Các thay đổi cần gửi trả lại",
   "settingsProjectsBatchCheckingFix": "Các kiểm tra của lô đang chạy với bản sửa từ {key} trước khi bạn duyệt bản sửa đó. Nếu đạt, việc duyệt sẽ gộp lô nguyên trạng.",
   "settingsProjectsBatchCheckingFixFailed": "Một số bước kiểm tra đã thất bại với bản sửa từ {key}, trước khi bạn duyệt bản sửa đó.",

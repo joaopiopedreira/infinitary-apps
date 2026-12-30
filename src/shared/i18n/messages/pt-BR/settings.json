@@ -2240,14 +2240,70 @@
   "settingsProjectsBatchAnswerRuleNote": "Nenhuma das respostas atende à regra. Cada uma muda o que o lote contém.",
   "settingsProjectsBatchAnswerYourself": "Intervir você mesmo",
   "settingsProjectsBatchBranch": "Nome do branch dos lotes",
+  "settingsProjectsBatchBranchAddFirst": "Adicionar {name} primeiro",
+  "settingsProjectsBatchBranchAddFirstNote": "Um tripulante o adiciona ao lado do nome antigo. Os lotes mantêm {before} até o merge disso, e o nome antigo sai quando nenhum lote precisar dele.",
+  "settingsProjectsBatchBranchAdding": "Os lotes mantêm {before} até {key} adicionar {name} às regras.",
+  "settingsProjectsBatchBranchAskAgain": "Pedir de novo",
   "settingsProjectsBatchBranchBlocked": "Seu projeto tem um branch chamado {branch}, e o Git não mantém nenhum outro branch abaixo dele. Escolha outro nome.",
+  "settingsProjectsBatchBranchBoth": {
+    "plural": "count",
+    "one": "{count} arquivo de verificação cita os dois.",
+    "many": "{count} arquivos de verificação citam os dois.",
+    "other": "{count} arquivos de verificação citam os dois."
+  },
   "settingsProjectsBatchBranchChecks": "As verificações que só começam em branches chamados {before} precisam que {name} seja adicionado à regra delas.",
+  "settingsProjectsBatchBranchClosed": "{key} foi fechada sem merge, então os lotes mantêm {before}.",
+  "settingsProjectsBatchBranchFilesUnread": "Não foi possível ler os arquivos do seu projeto, então os lotes mantêm {before} e o nome não foi salvo. Tente de novo quando o projeto estiver acessível.",
   "settingsProjectsBatchBranchInvalid": "O Git não aceita nenhum branch que comece com {name}. Use letras, números, hifens e barras simples, como acme/batch-.",
+  "settingsProjectsBatchBranchKeep": "Manter {name}",
+  "settingsProjectsBatchBranchMoreFiles": {
+    "plural": "count",
+    "one": "e mais {count}",
+    "many": "e mais {count}",
+    "other": "e mais {count}"
+  },
+  "settingsProjectsBatchBranchNamed": {
+    "plural": "count",
+    "one": "{count} arquivo de verificação ainda cita {name}.",
+    "many": "{count} arquivos de verificação ainda citam {name}.",
+    "other": "{count} arquivos de verificação ainda citam {name}."
+  },
+  "settingsProjectsBatchBranchNamedElsewhere": "Nenhum arquivo de verificação cita {name}, mas outros arquivos citam.",
+  "settingsProjectsBatchBranchNoChange": "Sem mudança",
+  "settingsProjectsBatchBranchNotSaved": "Ainda não foi salvo.",
   "settingsProjectsBatchBranchNote": "O branch de cada lote novo começa com isto, e o app adiciona um código que o torna único. Um lote já aberto mantém o branch dele.",
+  "settingsProjectsBatchBranchOpenTask": "Abrir {key}",
+  "settingsProjectsBatchBranchOthersHide": {
+    "plural": "count",
+    "one": "Ocultar {count} outro arquivo",
+    "many": "Ocultar {count} outros arquivos",
+    "other": "Ocultar {count} outros arquivos"
+  },
+  "settingsProjectsBatchBranchOthersShow": {
+    "plural": "count",
+    "one": "Mostrar {count} outro arquivo",
+    "many": "Mostrar {count} outros arquivos",
+    "other": "Mostrar {count} outros arquivos"
+  },
   "settingsProjectsBatchBranchPreview": "O próximo lote recebe um branch como {branch}.",
+  "settingsProjectsBatchBranchRemoving": {
+    "plural": "count",
+    "one": "{key} está tirando {name} de {count} arquivo de verificação.",
+    "many": "{key} está tirando {name} de {count} arquivos de verificação.",
+    "other": "{key} está tirando {name} de {count} arquivos de verificação."
+  },
+  "settingsProjectsBatchBranchRules": "Verificações ligadas ao nome antigo",
   "settingsProjectsBatchBranchShared": "Seu projeto tem um branch chamado {branch}, que começa do mesmo jeito e não é de um lote. Escolha um nome com o qual nenhum outro branch comece.",
+  "settingsProjectsBatchBranchShort": {
+    "plural": "count",
+    "one": "{count} arquivo de verificação ainda não cita {name}, então os lotes mantêm {before}.",
+    "many": "{count} arquivos de verificação ainda não citam {name}, então os lotes mantêm {before}.",
+    "other": "{count} arquivos de verificação ainda não citam {name}, então os lotes mantêm {before}."
+  },
   "settingsProjectsBatchBranchTasks": "Os branches que começam com {start} são para o trabalho da sua tripulação. Escolha outro nome.",
   "settingsProjectsBatchBranchUnread": "Não foi possível ler os branches do seu projeto, então o nome não foi salvo. Tente de novo quando for possível acessar o projeto.",
+  "settingsProjectsBatchBranchUseNow": "Usar agora",
+  "settingsProjectsBatchBranchUseNowNote": "O próximo lote o usa. As verificações ligadas ao nome antigo não são executadas até que a regra delas tenha os dois.",
   "settingsProjectsBatchChanges": "Alterações para devolver",
   "settingsProjectsBatchCheckingFix": "As verificações estão rodando agora com a correção de {key}, antes de você aprová-la. Se passarem, aprovar a correção mescla o lote como está.",
   "settingsProjectsBatchCheckingFixFailed": "Algumas verificações falharam com a correção de {key}, antes de você aprovar essa correção.",

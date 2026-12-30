@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { Batches, type BatchesOptions, type BatchHeld } from "../../src/core/batches/batches";
+import type { BatchNames } from "../../src/core/batches/batchNames";
 import {
   type Combined,
   type CombineInput,
@@ -497,6 +498,8 @@ export function setup(
     request?: BatchesOptions["request"];
     /** The timer a crewmate's write waits its turn under, which the test moves. */
     schedule?: BatchesOptions["schedule"];
+    /** The name a new batch takes and what a merged one shows of it, as `BatchNames` answers them. */
+    names?: () => Pick<BatchNames, "forBatch" | "merged">;
     /** A migrated database the test opened and closes itself, for one that sets up many homes. */
     db?: ReturnType<typeof freshDatabase>;
   } = {},
@@ -726,6 +729,12 @@ export function setup(
         return input.versions.find((version) => builtOn.get(input.head) === version);
       },
       ...(opts.name ? { name: opts.name } : {}),
+      ...(opts.names
+        ? {
+            batchName: (repo, base) => opts.names?.().forBatch(repo, base) as Promise<() => string>,
+            batchMerged: (...merged) => opts.names?.().merged(...merged),
+          }
+        : {}),
       ...(opts.mergeWait ? { mergeWait: opts.mergeWait } : {}),
       ...(opts.request ? { request: opts.request } : {}),
       ...(opts.schedule ? { schedule: opts.schedule } : {}),

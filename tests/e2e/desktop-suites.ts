@@ -23,6 +23,7 @@ export const DESKTOP_SUITES = [
   "background-start-ended.spec.ts",
   "basis-placement.spec.ts",
   "batch-branch-name.spec.ts",
+  "batch-branch-rules.spec.ts",
   "batch-fit-before-checks.spec.ts",
   "batch-gap.spec.ts",
   "batch-gate.spec.ts",

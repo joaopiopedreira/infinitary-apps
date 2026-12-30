@@ -2283,14 +2283,77 @@
   "settingsProjectsBatchAnswerRuleNote": "Ani jedna odpověď pravidlu nevyhovuje. Každá mění obsah dávky.",
   "settingsProjectsBatchAnswerYourself": "Zasáhnout sami",
   "settingsProjectsBatchBranch": "Název větve dávky",
+  "settingsProjectsBatchBranchAddFirst": "Nejdřív přidat {name}",
+  "settingsProjectsBatchBranchAddFirstNote": "Člen posádky ho přidá vedle starého názvu. Dávky si ponechají {before}, dokud se to nesloučí, a starý název se odebere, jakmile ho žádná dávka nepotřebuje.",
+  "settingsProjectsBatchBranchAdding": "Dávky si ponechají {before}, dokud {key} nepřidá {name} do pravidel.",
+  "settingsProjectsBatchBranchAskAgain": "Požádat znovu",
   "settingsProjectsBatchBranchBlocked": "Váš projekt má větev {branch} a Git pod ní žádnou další větev neuchová. Zvolte jiný název.",
+  "settingsProjectsBatchBranchBoth": {
+    "plural": "count",
+    "one": "{count} soubor kontrol obsahuje oba názvy.",
+    "few": "{count} soubory kontrol obsahují oba názvy.",
+    "many": "{count} souboru kontrol obsahuje oba názvy.",
+    "other": "{count} souborů kontrol obsahuje oba názvy."
+  },
   "settingsProjectsBatchBranchChecks": "Kontroly, které se spouštějí jen na větvích s názvem {before}, potřebují mít v pravidle přidané i {name}.",
+  "settingsProjectsBatchBranchClosed": "Úkol {key} byl uzavřen bez sloučení, takže si dávky ponechávají {before}.",
+  "settingsProjectsBatchBranchFilesUnread": "Soubory projektu se nepodařilo přečíst, takže si dávky ponechávají {before} a název se neuložil. Zkuste to znovu, až bude projekt dostupný.",
   "settingsProjectsBatchBranchInvalid": "Git nepřijme větev, která začíná na {name}. Použijte písmena, číslice, spojovníky a jednotlivá lomítka, například acme/batch-.",
+  "settingsProjectsBatchBranchKeep": "Ponechat {name}",
+  "settingsProjectsBatchBranchMoreFiles": {
+    "plural": "count",
+    "one": "a ještě {count}",
+    "few": "a ještě {count}",
+    "many": "a ještě {count}",
+    "other": "a ještě {count}"
+  },
+  "settingsProjectsBatchBranchNamed": {
+    "plural": "count",
+    "one": "{count} soubor kontrol stále obsahuje {name}.",
+    "few": "{count} soubory kontrol stále obsahují {name}.",
+    "many": "{count} souboru kontrol stále obsahuje {name}.",
+    "other": "{count} souborů kontrol stále obsahuje {name}."
+  },
+  "settingsProjectsBatchBranchNamedElsewhere": "Žádný soubor kontrol neobsahuje {name}, ale jiné soubory ano.",
+  "settingsProjectsBatchBranchNoChange": "Beze změny",
+  "settingsProjectsBatchBranchNotSaved": "Zatím neuloženo.",
   "settingsProjectsBatchBranchNote": "Tímto začíná větev každé nové dávky a aplikace přidá kód, díky kterému je jedinečná. Už otevřená dávka si svou větev ponechá.",
+  "settingsProjectsBatchBranchOpenTask": "Otevřít {key}",
+  "settingsProjectsBatchBranchOthersHide": {
+    "plural": "count",
+    "one": "Skrýt {count} další soubor",
+    "few": "Skrýt {count} další soubory",
+    "many": "Skrýt {count} dalšího souboru",
+    "other": "Skrýt {count} dalších souborů"
+  },
+  "settingsProjectsBatchBranchOthersShow": {
+    "plural": "count",
+    "one": "Zobrazit {count} další soubor",
+    "few": "Zobrazit {count} další soubory",
+    "many": "Zobrazit {count} dalšího souboru",
+    "other": "Zobrazit {count} dalších souborů"
+  },
   "settingsProjectsBatchBranchPreview": "Další dávka dostane větev jako {branch}.",
+  "settingsProjectsBatchBranchRemoving": {
+    "plural": "count",
+    "one": "{key} odebírá {name} z {count} souboru kontrol.",
+    "few": "{key} odebírá {name} ze {count} souborů kontrol.",
+    "many": "{key} odebírá {name} z {count} souboru kontrol.",
+    "other": "{key} odebírá {name} z {count} souborů kontrol."
+  },
+  "settingsProjectsBatchBranchRules": "Kontroly vázané na starý název",
   "settingsProjectsBatchBranchShared": "Váš projekt má větev {branch}, která začíná stejně a nepatří žádné dávce. Zvolte název, kterým žádná jiná větev nezačíná.",
+  "settingsProjectsBatchBranchShort": {
+    "plural": "count",
+    "one": "{count} soubor kontrol ještě neobsahuje {name}, takže si dávky ponechávají {before}.",
+    "few": "{count} soubory kontrol ještě neobsahují {name}, takže si dávky ponechávají {before}.",
+    "many": "{count} souboru kontrol ještě neobsahuje {name}, takže si dávky ponechávají {before}.",
+    "other": "{count} souborů kontrol ještě neobsahuje {name}, takže si dávky ponechávají {before}."
+  },
   "settingsProjectsBatchBranchTasks": "Větve, které začínají na {start}, patří práci vaší posádky. Zvolte jiný název.",
   "settingsProjectsBatchBranchUnread": "Větve vašeho projektu se nepodařilo načíst, takže se název neuložil. Zkuste to znovu, až bude projekt dostupný.",
+  "settingsProjectsBatchBranchUseNow": "Použít hned",
+  "settingsProjectsBatchBranchUseNowNote": "Převezme ho další dávka. Kontroly vázané na starý název se nespustí, dokud jejich pravidlo neobsahuje oba.",
   "settingsProjectsBatchChanges": "Změny k vrácení",
   "settingsProjectsBatchCheckingFix": "Její kontroly teď běží s úpravou z úkolu {key}, ještě než tu úpravu schválíte. Pokud projdou, jejím schválením se dávka sloučí tak, jak je.",
   "settingsProjectsBatchCheckingFixFailed": "Některé její kontroly s úpravou z úkolu {key} selhaly, ještě než tu úpravu schválíte.",
