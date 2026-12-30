@@ -109,7 +109,8 @@ Diese Zeilen folgen der Dokumentation von Bitbucket und liefen noch nicht auf ei
 Um Bündel-Branches einen eigenen Namen zu geben, öffne das Projekt unter **Einstellungen → Projekte** und trag ihn bei **Branchname für Bündel** ein, etwa `acme/batch-`.
 Das nächste Bündel bekommt dann einen Branch wie `acme/batch-1a2b3c4d`; ein schon offenes Bündel behält seinen Branch.
 Ergänze den neuen Namen vor dem Speichern neben `infinitary-batch/` in den Zeilen oben und in jeder Regel außerhalb deiner Dateien, etwa einem Regelsatz für Branches oder einem Muster in Jenkins: Eine Überprüfung, die nur beim alten Namen startet, startet beim neuen nicht.
-Auf GitHub hält ein Workflow, der beim ersten Bündel mit einem neuen Namen nicht startet, oder eine Überprüfung, die vorher lief und dort übersprungen wird, dieses Bündel an, und das Bündel nennt den Namen.
+Auf GitHub, GitLab und Bitbucket Cloud hält eine Überprüfung, die beim letzten Bündel lief und beim ersten Bündel mit einem neuen Namen nicht startet oder dort übersprungen wird, dieses Bündel an, und das Bündel nennt ihren Namen.
+Das gilt nicht für Bitbucket Data Center und nicht für Ergebnisse, die ein anderer CI-Dienst an GitLab oder Bitbucket sendet.
 
 ## Frag den ersten Offizier {#ask-the-first-mate}
 

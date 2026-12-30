@@ -2877,7 +2877,7 @@ A reading of the fast runs alone, all passed, would otherwise read green and mer
 So the project's batch record keeps the workflows its last finished batch reading ran,
 each by the host's id for it and the event that started it,
 with the names of its checks that reading only skipped (`BatchRecord.workflows`,
-`workflowsRan` in `src/core/batches/workflows.ts`):
+`batchRan` in `src/core/batches/workflows.ts`):
 a reading counts as finished when it is complete,
 readable and has nothing pending while its pull request does not conflict,
 since GitHub starts no workflow on one that does,
@@ -3958,10 +3958,38 @@ The feed's line and Settings name the one that did not run, and only count sever
 Either is answered as any hold is,
 and whoever repairs it is told that a rule on the old name is the likely cause,
 and to declare the version passed where its changes rightly leave a check out (`notStartedCause`).
-A host whose checks name no workflow, as GitLab's and Bitbucket's do not, gives nothing to compare, so nothing holds there.
+**Where no check names its workflow, jobs are compared by name.**
+The record also keeps the names of the jobs the last finished batch ran (`BatchRecord.jobs`), from the names a reading of a batch gives (`ForgeChecks.jobs`):
+
+- On GitLab, each job of the version's pipelines, without the kind of pipeline its check's name may carry, such as `[branch]`.
+- On Bitbucket Cloud, each step of the version's pipelines in this repository, read once no check is running.
+  The build statuses themselves name the pipeline's number and branch, so no two batches share one.
+  Where Bitbucket refuses a finished pipeline for good, such as a deleted one, no name is known: nothing holds for it, and the record keeps what it had.
+- On GitHub, each check that no workflow owns: another app's check run or a commit status.
+
+The first batch under another name waits for each of these it lacks until ten minutes after its push, and as long as any check still runs, since a CI may make a job only once the ones before it ended.
+Then the job counts as failed, by its name, in the same hold and words (`missingJobs`).
+One the batch only skips counts as failed at once,
+as a check of a workflow does;
+a GitLab job a person may start but need not,
+and a Bitbucket step still waiting for a person in a pipeline that ended,
+read as skipped.
+A batch under the same name never waits or holds for a job by its name.
+
+Some results stay outside this:
+
+- **Bitbucket Data Center** runs no pipelines of its own.
+  Its checks are build statuses other services post, whose names often hold the branch or the build's number, so no stable name is left to compare, and it gives none.
+- **Another CI service's result on GitLab** is a commit status, which GitLab shows in a pipeline and never lists as a job:
+  its jobs endpoint (`GET /projects/:id/pipelines/:pipeline_id/jobs`) returns only the pipeline's own builds (`Ci::JobsFinder`),
+  and a public pipeline made only of such results (`source` `external`) answers it with an empty list.
+  The app reads those results through their pipeline's own status alone, so one that stops under a new name is not noticed.
+- **Another CI service's result on Bitbucket Cloud** is a build status with no steps, named as that service likes, so it is not compared either.
 
 Evidence:
 `src/core/batches/batchBranchName.test.ts` (an open batch across every order of name changes, holds and restarts; the hold for a workflow that never starts and for a check that is only skipped),
+`src/core/batches/batchBranchJobs.bounded.test.ts` (the hold for a job by its name, over every pair of what two jobs did in the last batch and in this one, under another name and the same one),
+the names each host gives in `gitlab/batches.test.ts`, `bitbucketForge.test.ts` and `github/checkReads.test.ts`,
 `src/core/workspace/batchBranchCheck.test.ts` (the refusals, against real git),
 and the journey `tests/e2e/batch-branch-name.spec.ts`,
 which sets the name by keys.

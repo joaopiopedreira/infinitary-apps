@@ -109,7 +109,8 @@ Estas linhas seguem a documentação do Bitbucket e não foram executadas em um 
 Para dar aos branches de lote um nome seu, abra o projeto em **Ajustes → Projetos** e escreva-o em **Nome do branch dos lotes**, por exemplo `acme/batch-`.
 O próximo lote recebe então um branch como `acme/batch-1a2b3c4d`; um lote já aberto mantém o branch dele.
 Antes de salvar, adicione o nome novo ao lado de `infinitary-batch/` nas linhas acima e em qualquer regra fora dos seus arquivos, como um conjunto de regras de branches ou um padrão do Jenkins: uma verificação que só começa com o nome antigo não começa com o novo.
-No GitHub, um workflow que não começa no primeiro lote com um nome novo, ou uma verificação que antes rodava e ali é pulada, segura esse lote, e o lote diz qual é.
+No GitHub, no GitLab e no Bitbucket Cloud, uma verificação que rodou no último lote e não começa no primeiro lote com um nome novo, ou é pulada ali, segura esse lote, e o lote diz qual é.
+Isso não inclui o Bitbucket Data Center nem os resultados que outro serviço de CI envia ao GitLab ou ao Bitbucket.
 
 ## Peça ao imediato {#ask-the-first-mate}
 

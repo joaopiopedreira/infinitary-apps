@@ -109,7 +109,8 @@ Các dòng này theo tài liệu của Bitbucket và chưa được chạy trên
 Để đặt tên riêng cho nhánh của các lô, hãy mở dự án trong **Cài đặt → Dự án** rồi viết tên đó vào **Tên nhánh của lô**, chẳng hạn `acme/batch-`.
 Khi đó lô tiếp theo sẽ có nhánh như `acme/batch-1a2b3c4d`; lô đang mở vẫn giữ nhánh của nó.
 Trước khi lưu, hãy thêm tên mới bên cạnh `infinitary-batch/` trong các dòng ở trên và trong mọi quy tắc nằm ngoài các tệp của bạn, như bộ quy tắc nhánh hoặc một mẫu của Jenkins: kiểm tra chỉ khởi chạy với tên cũ sẽ không khởi chạy với tên mới.
-Trên GitHub, một workflow không khởi chạy trên lô đầu tiên có tên mới, hoặc một kiểm tra trước đó có chạy mà ở lô này bị bỏ qua, sẽ khiến lô đó bị tạm giữ, và lô nêu tên workflow hoặc kiểm tra ấy.
+Trên GitHub, GitLab và Bitbucket Cloud, một kiểm tra đã chạy ở lô trước mà không khởi chạy trên lô đầu tiên có tên mới, hoặc bị bỏ qua ở đó, sẽ khiến lô đó bị tạm giữ, và lô nêu tên kiểm tra ấy.
+Điều này không áp dụng cho Bitbucket Data Center, cũng như cho kết quả mà một dịch vụ CI khác gửi tới GitLab hoặc Bitbucket.
 
 ## Nhờ thuyền phó {#ask-the-first-mate}
 

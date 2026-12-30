@@ -144,7 +144,7 @@ import {
 import { type BatchUnmerged, unmergedWait } from "./unmerged";
 import { UnnamedBases } from "./unnamedBases";
 import { BATCH_WORDS } from "./words";
-import { batchItems, notStartedOn, withWorkflows, workflowsRan } from "./workflows";
+import { batchItems, batchRan, notStartedOn, withRan } from "./workflows";
 
 export { BATCH_WORDS, type BatchPassedRefusal, batchTitle, NO_DECLARED_FIX_REFUSAL };
 
@@ -1287,9 +1287,9 @@ export class Batches {
     });
     // GitHub starts no workflow while the pull request conflicts, so one missing from such a
     // reading is still expected of the version combined next.
-    const finished = conflicts ? undefined : workflowsRan(checks, items);
-    const workflows = finished && withWorkflows(record, open.branch, finished);
-    if (workflows && workflows !== record) record = this.save(repo.id, workflows);
+    const finished = conflicts ? undefined : batchRan(checks, items);
+    const known = finished && withRan(record, open.branch, finished);
+    if (known && known !== record) record = this.save(repo.id, known);
     const summary = checkSnapshotSummary({
       headSha: open.head,
       items,
