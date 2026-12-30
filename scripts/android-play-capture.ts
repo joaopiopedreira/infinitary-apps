@@ -1,13 +1,18 @@
 /**
- * Captures the localized sample's Play listing pictures in one of Google's Play emulator profiles, for
- * `android-play-pictures.yml` (docs/android.md, "The listing"):
+ * Captures the Play listing's screens in one of Google's Play emulator profiles, for `android-play-pictures.yml`
+ * (docs/android.md, "The listing"):
  *
- *   node scripts/android-play-capture.ts <profile> <output folder>
+ *   node scripts/android-play-capture.ts <profile> <output folder> [<locale>,...]
+ *
+ * Each language joins a disposable test home of its own, which carries the launch video's made-up work in that language
+ * (tests/helpers/phoneLaunchWorld.ts), as a journey joins one (scripts/android-journeys.ts). A tablet or foldable screen
+ * is a finished listing picture; a phone's screens are kept under `screens/<locale>` of the output folder, for
+ * scripts/play-store-pictures.ts to put their headlines above.
  *
  * The hosted emulator's adb link drops for a moment now and then, and each step reads through a drop as the journeys do
  * (scripts/android-adb-link.ts): the Android CLI gives up its boot wait at a closed link, so the wait is finished here;
  * no capture starts until the new emulator's first boot has let go of its processors (`firstBootOver`);
- * each language's `PlayListingCapture` runs on the emulator detached from the link; and its pictures arrive as one tar
+ * each language's `PlayListingCapture` runs on the emulator detached from the link (scripts/android-instrument.ts); and its pictures arrive as one tar
  * stream that must match the digest the emulator takes of the same stream, read again only when the watch saw a drop.
  *
  * A capture that fails keeps what says why under `failure/<locale>-<shape>` of the output folder, which the workflow
@@ -19,17 +24,16 @@ import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { DEVICE_BRIDGE_APK, DEVICE_RUN, deviceScript } from "./android-instrument.ts";
+import { portsOf, startHome, stopHome } from "./android-journeys.ts";
 import { type AdbLink, adbAsync, adbLink, BACK_MS, throughDrop, watchLink } from "./android-adb-link.ts";
 import { LISTING_LANGUAGES } from "./android-release.ts";
 
 const PACKAGE = "com.getinfinitary.app";
-const RUNNER = `${PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner`;
 /** Where `PlayListingCapture` leaves a language's pictures, under the app's own data folder. */
 const PICTURES = "files/play-listing";
 /** Where a failed `PlayListingCapture` leaves the screen and its nodes as they stood when it failed. */
 const MOMENT = "files/play-failure";
-/** The emulator folder one language's capture keeps its state in, cleared before each language. */
-const DEVICE_RUN = "/data/local/tmp/play-capture";
 /** How long a new emulator may take over its first boot's work, which took 73 to 205 s on hosted machines. */
 const FIRST_BOOT_MS = 600_000;
 /** How many readings in a row, four seconds apart, find the processors idle once that work is over. */
@@ -124,26 +128,13 @@ export async function readPictures(link: AdbLink, folder = PICTURES): Promise<Bu
   }
 }
 
-/** The emulator-side script for one language's capture: `mkdir started` refuses a second start of the same run. */
-export function captureScript(instrumentArgs: Record<string, string>): string {
-  const args = Object.entries(instrumentArgs).flatMap(([name, value]) => ["-e", name, value]);
-  return [
-    "#!/system/bin/sh",
-    `d=${DEVICE_RUN}`,
-    'mkdir "$d/started" || exit 0',
-    `am instrument -w -r ${args.map(quoted).join(" ")} ${RUNNER} > "$d/instrument.txt" 2>&1`,
-    'touch "$d/done"',
-    "",
-  ].join("\n");
-}
-
 /**
  * Runs one language's capture on the emulator detached from the adb link, as a journey class runs
  * (scripts/android-instrument.ts), and answers its raw output once it is done; a drop only fails a question about it.
  */
-async function instrumentDetached(link: AdbLink, scratch: string, instrumentArgs: Record<string, string>): Promise<string> {
+async function instrumentDetached(link: AdbLink, scratch: string, run: Parameters<typeof deviceScript>[0]): Promise<string> {
   const script = join(scratch, "run.sh");
-  writeFileSync(script, captureScript(instrumentArgs));
+  writeFileSync(script, deviceScript(run));
   await throughDrop(link, ["shell", `rm -rf ${DEVICE_RUN} && mkdir -p ${DEVICE_RUN}`]);
   await throughDrop(link, ["push", script, `${DEVICE_RUN}/run.sh`]);
   await throughDrop(link, ["shell", `setsid sh ${DEVICE_RUN}/run.sh < /dev/null > /dev/null 2>&1 &`]);
@@ -214,35 +205,103 @@ export async function keepFailure(link: AdbLink, folder: string, display: string
   console.log(`The failed capture's log, crash trace and pictures are kept under ${folder}`);
 }
 
-export async function capture(link: AdbLink, scratch: string, output: string, shape: string, folder: string, displayIndex?: number) {
-  const display =
-    displayIndex === undefined ? "none"
-    : displayAt((await throughDrop(link, ["shell", "dumpsys SurfaceFlinger --display-id"])).stdout, displayIndex);
+/** A test home one language's capture joins: its join link, its control address, the panel's own words, and its end. */
+export type LaunchHome = { link: string; control: string; panel: string; stop: () => Promise<void> };
+
+/** Starts a disposable test home on the launch video's made-up work, in the catalog's `language`. */
+export async function launchHome(scratch: string, language: string): Promise<LaunchHome> {
+  const { child, control } = await startHome(scratch, false, ["--launch"]);
+  try {
+    const ask = async (command: string, body?: string) => {
+      const answer = await fetch(`${control}/${command}`, { method: "POST", body });
+      const said = await answer.text();
+      if (!answer.ok) throw new Error(`The test home refused ${command} with ${answer.status}: ${said}`);
+      return JSON.parse(said) as { link: string; panel: string };
+    };
+    const { panel } = await ask("launch-world", language);
+    const { link } = await ask("link");
+    return { link, control, panel, stop: () => stopHome(child) };
+  } catch (error) {
+    await stopHome(child);
+    throw error;
+  }
+}
+
+/** The status bar of every picture: a fixed time, a full signal and battery, and no notification. */
+const STATUS_BAR = [
+  "enter",
+  "clock -e hhmm 0941",
+  "battery -e level 100 -e plugged false -e powersave false",
+  "network -e wifi show -e level 4 -e fully true",
+  "network -e mobile show -e level 4 -e fully true -e datatype none",
+  "notifications -e visible false",
+];
+
+/** A picture set of one emulator: the shape the test captures, where its pictures go, and what the display is set to. */
+export type PictureSet = {
+  shape: string;
+  /** The listing's graphics folder, or none for a phone's screens, which still want their headlines. */
+  folder?: string;
+  /** The display's place in SurfaceFlinger's list, for a foldable's two. */
+  display?: number;
+};
+
+/** Captures one shape in each of `locales`, one language after another. */
+export async function capture(
+  link: AdbLink,
+  scratch: string,
+  output: string,
+  { shape, folder, display: index }: PictureSet,
+  locales: readonly string[],
+  start: (scratch: string, language: string) => Promise<LaunchHome> = launchHome,
+) {
+  const shell = (command: string) => throughDrop(link, ["shell", command]);
+  const display = index === undefined ? "none" : displayAt((await shell("dumpsys SurfaceFlinger --display-id")).stdout, index);
   for (const [locale, language, catalog] of LISTING_LANGUAGES) {
+    if (!locales.includes(locale)) continue;
+    const home = await start(scratch, catalog);
     try {
-      await throughDrop(link, ["shell", `pm clear ${PACKAGE}`]);
-      await throughDrop(link, ["shell", `cmd locale set-app-locales ${PACKAGE} --user 0 --locales ${language}`]);
+      await shell(`pm clear ${PACKAGE}`);
+      await shell(`cmd locale set-app-locales ${PACKAGE} --user 0 --locales ${language}`);
+      // The journeys' own teardown puts the emulator back in light with its rotation free, so each language sets them.
+      await shell("cmd uimode night yes");
+      await shell("wm user-rotation lock 0");
+      for (const command of STATUS_BAR)
+        await shell(`am broadcast -a com.android.systemui.demo -e command ${command}`);
       const result = await instrumentDetached(link, scratch, {
-        class: "com.getinfinitary.app.store.PlayListingCapture",
-        listingShape: shape,
-        catalogLanguage: catalog,
-        captureDisplay: display,
+        testClass: "com.getinfinitary.app.store.PlayListingCapture",
+        arguments: {
+          joinLink: home.link,
+          control: home.control,
+          listingShape: shape,
+          catalogLanguage: catalog,
+          panelWords: home.panel,
+          captureDisplay: display,
+        },
+        ports: portsOf(home.link, home.control),
+        follow: [],
       });
       console.log(`${locale} ${shape}\n${result}`);
       const pictures = await readPictures(link);
-      if (pictures !== undefined) unpack(pictures, join(output, "listings", locale, "graphics", folder));
+      if (pictures !== undefined)
+        unpack(pictures, folder ? join(output, "listings", locale, "graphics", folder) : join(output, "screens", locale));
       // ADB can return success for a failed instrumentation case; the runner's completed case is the receipt.
       if (!/^OK \(1 test\)$/m.test(result)) throw new Error(`${locale}'s ${shape} capture did not pass`);
     } catch (error) {
       await keepFailure(link, join(output, "failure", `${locale}-${shape}`), display);
       throw error;
+    } finally {
+      await home.stop();
     }
   }
 }
 
 async function main() {
-  const [profile, output] = process.argv.slice(2);
-  if (!profile || !output) throw new Error("Usage: node scripts/android-play-capture.ts <profile> <output folder>");
+  const [profile, output, only] = process.argv.slice(2);
+  if (!profile || !output) throw new Error("Usage: node scripts/android-play-capture.ts <profile> <output folder> [<locale>,...]");
+  const locales = only ? only.split(",") : LISTING_LANGUAGES.map(([locale]) => locale);
+  const unknown = locales.filter((locale) => !LISTING_LANGUAGES.some(([known]) => known === locale));
+  if (unknown.length > 0) throw new Error(`The listing has no ${unknown.join(", ")}`);
   const apks = join(process.env.RUNNER_TEMP ?? tmpdir(), "play-apks");
   const scratch = join(tmpdir(), `play-capture-${profile}`);
   mkdirSync(scratch, { recursive: true });
@@ -262,7 +321,8 @@ async function main() {
       await shell("svc power stayon true");
       await throughDrop(link, ["install", join(apks, "app-debug.apk")]);
       await throughDrop(link, ["install", join(apks, "app-debug-androidTest.apk")]);
-      await shell("cmd uimode night yes");
+      await throughDrop(link, ["push", join(apks, "app-debug-androidTest.apk"), DEVICE_BRIDGE_APK]);
+      await shell("settings put global sysui_demo_allowed 1");
       await shell("settings put global window_animation_scale 0");
       await shell("settings put global transition_animation_scale 0");
       await shell("settings put global animator_duration_scale 0");
@@ -273,30 +333,29 @@ async function main() {
         await keepFailure(link, join(output, "failure", "first-boot"), "none");
         throw error;
       }
-      const rotate = (rotation: number) => shell(`wm user-rotation lock ${rotation}`);
+      const take = (set: PictureSet) => capture(link, scratch, output, set, locales);
       switch (profile) {
+        // Google features listings whose phone pictures are 9:16 and whose tablet pictures are 16:9, so these two draw
+        // on a display of that shape.
         case "medium_phone":
-          await rotate(0);
-          await capture(link, scratch, output, "phone", "phone-screenshots");
+          await shell("wm size 1080x1920");
+          await take({ shape: "phone" });
           break;
         case "medium_tablet":
-          // The medium-tablet profile is landscape at its natural rotation.
-          await rotate(0);
-          await capture(link, scratch, output, "tablet", "ten-inch-screenshots");
+          await shell("wm size 2560x1440");
+          await take({ shape: "tablet", folder: "ten-inch-screenshots" });
           break;
         case "foldable_1_1":
           await throughDrop(link, ["emu", "unfold"]);
-          await rotate(0);
-          await capture(link, scratch, output, "square-inner", "foldable-screenshots", 1);
+          await take({ shape: "square-inner", folder: "foldable-screenshots", display: 1 });
           break;
         case "foldable_4_3":
           await throughDrop(link, ["emu", "unfold"]);
-          await rotate(0);
-          await capture(link, scratch, output, "wide-inner", "foldable-screenshots", 1);
+          await take({ shape: "wide-inner", folder: "foldable-screenshots", display: 1 });
           await throughDrop(link, ["emu", "fold"]);
           await shell("input keyevent KEYCODE_WAKEUP");
           await shell("wm dismiss-keyguard");
-          await capture(link, scratch, output, "wide-outer", "foldable-screenshots", 2);
+          await take({ shape: "wide-outer", folder: "foldable-screenshots", display: 2 });
           break;
         default:
           throw new Error(`Unknown Play screenshot profile: ${profile}`);

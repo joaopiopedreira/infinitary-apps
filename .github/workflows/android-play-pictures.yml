@@ -149,13 +149,22 @@ jobs:
           dpkg-deb -x "$package" "$RUNNER_TEMP/play-cli"
           echo "$RUNNER_TEMP/play-cli/usr/bin" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-      - name: Capture and export the localized sample
+      # Every language joins a disposable test home, which runs the desktop's real core (scripts/phone-test-home.ts).
+      - uses: ./.github/actions/pnpm
+      - uses: ./.github/actions/electron-download
+      - name: Install the test home's packages
+        run: |
+          home="$RUNNER_TEMP/android-install-home"
+          mkdir -p "$home"
+          HOME="$home" pnpm install --frozen-lockfile --store-dir "$(pnpm store path --silent)"
+          HOME="$home" node scripts/phone-files.ts
+      - name: Capture the app beside its test home
         env:
           PROFILE: ${{ matrix.profile }}
         run: |
           android --version
           android sdk update emulator
-          node scripts/android-play-capture.ts "$PROFILE" "$RUNNER_TEMP/play-pictures"
+          node scripts/android-play-capture.ts "$PROFILE" "$RUNNER_TEMP/play-pictures" en-US
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: play-sample-${{ matrix.profile }}

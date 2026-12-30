@@ -15,22 +15,28 @@ import com.getinfinitary.kit.EmulatorDialog
  * any moment, and while one shows, Android leaves the app's windows out of what accessibility reads: a card's words are
  * then on the screen and in no search. So a wait on such a search looks for a dialog each time it searches.
  */
-internal class AppInFront(private val compose: ComposeTestRule) {
+internal class AppInFront(private val compose: ComposeTestRule? = null) {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device = UiDevice.getInstance(instrumentation)
 
     fun await() {
-        try {
+        val there = if (compose == null) CardNodes.waitUntil(15_000, 200, test = look()) else try {
+            // Under a Compose rule the app draws as the rule's own clock moves on, which its wait does.
             compose.waitUntil(15_000, look())
-        } catch (error: ComposeTimeoutException) {
-            throw AssertionError("The sample is not in front: ${device.currentPackageName}; ${focusedWindows()}", error)
+            true
+        } catch (_: ComposeTimeoutException) {
+            false
         }
+        if (!there) throw AssertionError("The app is not in front: ${device.currentPackageName}; ${focusedWindows()}")
     }
 
     /** Whether accessibility finds `words` on the screen within 15 seconds, past any dialog that comes up meanwhile. */
-    fun shows(words: String): Boolean {
+    fun shows(words: String): Boolean = holds(15_000) { device.hasObject(By.text(words)) }
+
+    /** Whether `test` comes to hold with the app in front, past any dialog that comes up meanwhile. */
+    fun holds(timeout: Long, test: () -> Boolean): Boolean {
         val inFront = look()
-        return CardNodes.waitUntil(15_000, 200) { inFront() && device.hasObject(By.text(words)) }
+        return CardNodes.waitUntil(timeout, 200, tolerateRedraw = true) { inFront() && test() }
     }
 
     fun focusedWindows(): List<String> = device.executeShellCommand("dumpsys window displays")
