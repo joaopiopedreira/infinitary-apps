@@ -36,7 +36,7 @@ const STATES = {
 type Did = keyof typeof STATES | "absent";
 const NAMES = ["deploy", "unit"] as const;
 type Pair = readonly [deploy: Did, unit: Did];
-type Reading = [checks: ForgeCheck[], jobs: ForgeJob[]];
+type Reading = [checks: ForgeCheck[], jobs?: ForgeJob[]];
 
 /** A batch's jobs: `lint`, which always passes, and the two that did `pair`. */
 function reading(pair: Pair, kind = "branch"): Reading {
@@ -51,7 +51,7 @@ function reading(pair: Pair, kind = "branch"): Reading {
 }
 
 /** The first batch merged under the app's own name after `last`, and the second open under `name`. */
-async function secondBatch(name: string | null, last: Reading | [ForgeCheck[]]) {
+async function secondBatch(name: string | null, last: Reading) {
   const home = setup();
   home.approve(FIRST);
   await home.pass();
